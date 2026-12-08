@@ -67,32 +67,3 @@ app.http('verification', {
   authLevel: 'anonymous',
   handler: verificationHandler
 });
-/*
-  handler: async (request, context) => {
-    try {
-      const identity = await readSession(request);
-      if (!identity) return {status: 401, jsonBody: {error: 'Sign in required'}};
-      const data = request.method === 'POST' ? await request.json() : {};
-      const skill = request.method === 'POST' ? data.skill : new URL(request.url).searchParams.get('skill');
-      if (!checks[skill]) return {status: 400, jsonBody: {error: 'Unknown skill'}};
-      if (request.method === 'GET') return {status: 200, jsonBody: {skill, questions: checks[skill].map(([prompt, options]) => ({prompt, options}))}};
-      if (!originAllowed(request)) return {status: 403, jsonBody: {error: 'Invalid request origin'}};
-      const answers = data.answers;
-      if (!Array.isArray(answers) || answers.length !== 3) return {status: 400, jsonBody: {error: 'Answer all questions'}};
-      const db = profileStore();
-      const {resource: profile} = await db.item(identity.id, identity.id).read();
-      if (!profile || !['tutor', 'both'].includes(profile.role)) return {status: 403, jsonBody: {error: 'Tutor account required'}};
-      const score = checks[skill].reduce((count, question, index) => count + Number(answers[index] === question[2]), 0);
-      const passed = score === 3;
-      if (passed && !(profile.verifiedSkills || []).includes(skill)) {
-        profile.verifiedSkills = [...(profile.verifiedSkills || []), skill];
-        await db.item(identity.id, identity.id).replace(profile);
-      }
-      return {status: 200, jsonBody: {score, passed, skill, label: 'COSKI skill check passed'}};
-    } catch (error) {
-      context.error('Verification check failed', error);
-      return {status: 503, jsonBody: {error: 'Skill check is temporarily unavailable'}};
-    }
-  }
-});
-*/
