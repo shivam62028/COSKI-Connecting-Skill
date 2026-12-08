@@ -1,0 +1,1 @@
+{"name":"coski-vercel","private":true,"type":"module","engines":{"node":"22.x"},"dependencies":{"@azure/cosmos":"4.10.2","@azure/functions":"4.17.1","google-auth-library":"11.3.4","nodemailer":"10.6.1"}}

@@ -1,0 +1,1 @@
+{"version":2,"framework":null,"outputDirectory":"app","rewrites":[{"source":"/api/auth/:action","destination":"/api/vercel?route=auth&action=:action"},{"source":"/api/profile","destination":"/api/vercel?route=profile"},{"source":"/api/courses","destination":"/api/vercel?route=courses"},{"source":"/api/verification","destination":"/api/vercel?route=verification"}]}

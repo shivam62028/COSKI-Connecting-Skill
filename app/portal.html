@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c31">
+  <meta name="description" content="COSKI is a skill learning community. Discover short lessons, find tutors, connect with learners, and prove what you know.">
+  <title>COSKI — Learn, connect, prove</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="./index.html"><span class="brand-symbol">C<span class="spark">✦</span></span><span>COSKI<small>CONNECTING SKILLS</small></span></a>
+      <div class="side-label">YOUR SPACE</div>
+      <nav id="sideNav" class="side-nav">
+        <button data-page="home" class="active"><span>◫</span> Home</button>
+        <button data-page="shorts"><span>▣</span> Skill Shorts</button>
+        <button data-page="courses"><span>▤</span> Courses</button>
+        <button data-page="explore"><span>✳</span> Explore Skills</button>
+        <button data-page="tutors"><span>♧</span> Find Tutors</button>
+        <button data-page="network"><span>◎</span> My Network</button>
+        <button data-page="certifications"><span>▤</span> Certifications</button>
+        <button data-page="studio" id="studioNav"><span>◇</span> Tutor Studio</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><div class="help-icon">✦</div><strong>Your next skill starts here</strong><p>Pick a goal, learn a little each day, and show what you know.</p><button id="setGoalSide">Set a learning goal</button></div>
+        <div class="side-profile"><div class="avatar own">YOU</div><div><strong id="sideName">Your profile</strong><small id="sideRole">Learner account</small></div><button id="editProfileSide" aria-label="Edit profile">⋯</button></div>
+      </div>
+    </aside>
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
+        <div class="search-wrap"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search skills, shorts, tutors, people..." aria-label="Search COSKI"><kbd>⌘ K</kbd></div>
+        <div class="top-actions"><a class="top-link" href="./index.html">Landing page</a><a class="logout-link" href="/" data-logout target="_top">Log out</a><button id="openGoal" class="icon-btn" aria-label="Learning goals">✧</button><button id="openProfile" class="avatar own" aria-label="Open profile">YOU</button></div>
+      </header>
+      <main id="app" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="./course-catalog.js"></script><script src="./app.js"></script><script src="./auth-links.js"></script>
+</body>
+</html>
