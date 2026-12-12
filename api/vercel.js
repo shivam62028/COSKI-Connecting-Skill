@@ -1,9 +1,10 @@
+import { videoHandler } from './src/videos.js';
 import { authHandler } from './src/auth.js';
 import { handler as profileHandler } from './src/profile.js';
 import { courseHandler } from './src/courses.js';
 import { verificationHandler } from './src/verification.js';
 
-const handlers = {auth: authHandler, profile: profileHandler, courses: courseHandler, verification: verificationHandler};
+const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, verification: verificationHandler};
 
 export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
@@ -18,3 +19,4 @@ export default async function handler(req, res) {
   for (const [key, value] of Object.entries(result.headers || {})) res.setHeader(key, value);
   res.status(result.status || 200).json(result.jsonBody || {});
 }
+
