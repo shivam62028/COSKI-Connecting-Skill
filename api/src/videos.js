@@ -48,10 +48,11 @@ export async function videoHandler(request,context) {
   }
   // Copy to a separate key so an unexpired upload URL cannot alter a published video.
   const published=container().getBlockBlobClient('published/'+v.blob);
-  await published.syncCopyFromURL(await signed(blob,'r',5));
+  await published.syncCopyFromURL(await signed(blob,'r',5), {sourceConditions:{ifMatch:props.etag}});
   v.blob='published/'+v.blob;v.status='published';v.duration=duration;
   await db.item(v.id,v.id).replace(v);
   await blob.deleteIfExists();
   return reply(200,{ok:true});
  } catch(error) {context.error('Video request failed',error.message);return reply(503,{error:'Could not process this video. Use an MP4 file and try again.'});}
 }
+
