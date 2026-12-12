@@ -23,5 +23,11 @@
       "source": "/api/videos",
       "destination": "/api/vercel?route=videos"
     }
-  ]
+  ],
+  "functions": {
+    "api/vercel.js": {
+      "includeFiles": "api/node_modules/ffprobe-static/bin/linux/x64/ffprobe",
+      "maxDuration": 60
+    }
+  }
 }
