@@ -10,6 +10,8 @@
   "dependencies": {
     "@azure/cosmos": "4.10.2",
     "@azure/functions": "4.17.1",
+    "@azure/storage-blob": "^12.34.0",
+    "ffprobe-static": "^3.1.0",
     "google-auth-library": "11.3.4",
     "nodemailer": "10.6.1"
   },
