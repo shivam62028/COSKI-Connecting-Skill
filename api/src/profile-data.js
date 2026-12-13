@@ -36,6 +36,10 @@ export function cleanProfile(input, identity, existing = {}) {
   };
 }
 export function publicProfile(doc) {
-  const {id,identityProvider,userId,accountName,createdAt,updatedAt,...profile}=doc;
+  const {id,identityProvider,accountName,createdAt,updatedAt}=doc;
+  const profile = Object.fromEntries([
+    'name','bio','role','tutorProfile','goals','completed','saved','connections',
+    'bookings','courses','verifiedSkills','certificates','tutorRequests'
+  ].map(key => [key, doc[key]]).filter(([, value]) => value !== undefined));
   return {profile,account:{id,provider:identityProvider,name:accountName,createdAt,updatedAt}};
 }
