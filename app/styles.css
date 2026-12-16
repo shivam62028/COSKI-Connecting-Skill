@@ -7,3 +7,5 @@
 .short-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;background:#172a45}.short-stage{position:relative}
 
 .course-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.course-card h3{margin:16px 0 8px}.course-card p{line-height:1.5}.course-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid #e4ebf1;padding-top:14px;margin-top:20px}.course-footer strong{white-space:nowrap}.course-card .mini-note{margin-top:16px}
+img.brand-symbol{display:block;flex:none;object-fit:contain;background:transparent}
+#loadMoreVideos{margin-top:20px}

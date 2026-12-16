@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">COSKI</title>
+  <rect width="128" height="128" rx="31" fill="#14263e"/>
+  <path d="M86 36A39 39 0 1 0 86 92" fill="none" stroke="#ff8058" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="86" cy="36" r="9" fill="#ff8058"/>
+  <circle cx="86" cy="92" r="9" fill="#ff8058"/>
+  <path d="M87 54l3.3 8.7L99 66l-8.7 3.3L87 78l-3.3-8.7L75 66l8.7-3.3z" fill="#bce5d5"/>
+</svg>

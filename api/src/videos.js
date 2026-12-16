@@ -16,8 +16,11 @@ export async function videoHandler(request,context) {
  try {
   const db=profileStore();
   if(request.method==='GET') {
-   const resources=await listPublishedVideos();
-   return reply(200,{videos:await Promise.all(resources.map(async v=>({id:v.id,title:v.title,kind:v.kind,creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')})))});
+   const rawPage=new URL(request.url).searchParams.get('page')||'1';
+   const page=Number(rawPage);
+   if(!Number.isSafeInteger(page)||page<1||page>10000) return reply(400,{error:'Invalid page'});
+   const resources=await listPublishedVideos((page-1)*20,21);
+   return reply(200,{videos:await Promise.all(resources.slice(0,20).map(async v=>({id:v.id,title:v.title,kind:v.kind,creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')}))),hasMore:resources.length>20,page});
   }
   if(request.method!=='POST') return reply(405,{error:'Method not allowed'});
   if(!originAllowed(request)) return reply(403,{error:'Invalid origin'});

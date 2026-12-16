@@ -2,6 +2,18 @@
 
 COSKI is a learning network prototype with skill shorts, tutor profiles, courses, and skill checks. Learners can use email OTP or Google sign-in. Profiles and courses are stored in a Neon Postgres database connected through Vercel, and videos are stored in Vercel Blob.
 
+## Brand assets
+
+- `app/coski-mark.svg`: site logo and favicon.
+- `app/coski-instagram.png`: 1080 × 1080 Instagram profile image.
+- `app/coski-social.svg`: editable source for the Instagram image.
+
+The mark is a connected C with two endpoints and a spark. Brand colors are navy `#14263e`, coral `#ff8058`, and mint `#bce5d5`.
+
+## Launch capacity
+
+Account and profile records are stored in Neon Postgres; video files are stored in Vercel Blob, with metadata in Postgres. The video feed loads 20 records at a time and supports additional pages. The code currently permits 30 MB per short, so 1,000 maximum-size shorts require about 30 GB of Blob storage. Check the current [Vercel Blob limits](https://vercel.com/docs/vercel-blob/usage-and-pricing), [Neon plan limits](https://neon.com/pricing), and [Brevo email quota](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) before a public launch. A 1,000-person campaign needs capacity planning for video storage, viewing bandwidth, and one-time code delivery; successful operation at that load has not been load tested.
+
 ## Deploy on Vercel
 
 The `main` branch is connected to the Vercel project. `vercel.json` serves `app/` and routes `/api/*` to the Node.js function in `api/vercel.js`.
