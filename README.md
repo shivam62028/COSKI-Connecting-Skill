@@ -4,11 +4,12 @@ COSKI is a learning network prototype with skill shorts, tutor profiles, courses
 
 ## Brand assets
 
-- `app/coski-mark.svg`: site logo and favicon.
-- `app/coski-instagram.png`: 1080 × 1080 Instagram profile image.
-- `app/coski-social.svg`: editable source for the Instagram image.
+- Use `app/coski-mark.svg` for the site icon and favicon, and `app/coski-wordmark.svg` for the COSKI name.
+- Use `app/coski-logo.svg` or the transparent `app/coski-logo.png` on light backgrounds.
+- The Instagram avatar (`app/coski-instagram.png`, 1080 × 1080) and home screen icon (`app/coski-touch.png`) use `app/coski-social.svg`.
+- Use `app/coski-share.png` for landscape link previews.
 
-The mark is a connected C with two endpoints and a spark. Brand colors are navy `#14263e`, coral `#ff8058`, and mint `#bce5d5`.
+Two people form the pages of an open book. The play button between them represents video lessons. The logo uses navy `#14263e`, coral `#ff8058`, mint `#8ce8d0`, and white.
 
 ## Launch capacity
 

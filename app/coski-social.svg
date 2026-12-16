@@ -1,10 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" role="img" aria-labelledby="title">
-  <title id="title">COSKI Instagram profile logo</title>
-  <rect width="1080" height="1080" fill="#14263e"/>
-  <circle cx="540" cy="540" r="431" fill="none" stroke="#2a4360" stroke-width="2"/>
-  <rect x="220" y="220" width="640" height="640" rx="155" fill="#14263e"/>
-  <path d="M700 360A240 240 0 1 0 700 720" fill="none" stroke="#ff8058" stroke-width="86" stroke-linecap="round"/>
-  <circle cx="700" cy="360" r="50" fill="#ff8058"/>
-  <circle cx="700" cy="720" r="50" fill="#ff8058"/>
-  <path d="M700 480l24 64 64 24-64 24-24 64-24-64-64-24 64-24z" fill="#bce5d5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+<title id="title">COSKI</title>
+<rect width="160" height="160" rx="0" fill="#14263e"/>
+<g transform="translate(16 15) scale(1)">
+<g fill="#ff8058">
+<circle cx="30" cy="31" r="13"/>
+<path d="M12 55 Q12 49 18 50 C37 53 53 61 60.5 74 L60.5 109 Q60.5 114 55.5 111 Q40 101 21 99 Q12 98 12 89 Z"/>
+</g>
+<g fill="#8ce8d0" transform="translate(128 0) scale(-1 1)">
+<circle cx="30" cy="31" r="13"/>
+<path d="M12 55 Q12 49 18 50 C37 53 53 61 60.5 74 L60.5 109 Q60.5 114 55.5 111 Q40 101 21 99 Q12 98 12 89 Z"/>
+</g>
+<g transform="translate(-4 -4) scale(1.04)">
+<path fill="#fff" d="M55 34Q55 29 60 32L80 44Q84 46.5 80 49L60 61Q55 64 55 59Z"/>
+</g>
+</g>
 </svg>
