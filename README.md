@@ -9,7 +9,7 @@ COSKI is a learning network prototype with skill shorts, tutor profiles, courses
 - The Instagram avatar (`app/coski-instagram.png`, 1080 × 1080) and home screen icon (`app/coski-touch.png`) use `app/coski-social.svg`.
 - Use `app/coski-share.png` for landscape link previews.
 
-Two people form the pages of an open book. The play button between them represents video lessons. The logo uses navy `#14263e`, coral `#ff8058`, mint `#8ce8d0`, and white.
+The COSKI wordmark has a coral play button in its O to represent short video lessons. The square mark uses the same play symbol for app icons and the Instagram profile. The logo uses navy `#14263e`, coral `#ff8058`, and pale blue `#def3ff`.
 
 ## Launch capacity
 

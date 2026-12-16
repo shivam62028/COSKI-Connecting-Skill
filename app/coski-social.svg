@@ -1,17 +1,2 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 160 160" role="img" aria-labelledby="title">
-<title id="title">COSKI</title>
-<rect width="160" height="160" rx="0" fill="#14263e"/>
-<g transform="translate(16 15) scale(1)">
-<g fill="#ff8058">
-<circle cx="30" cy="31" r="13"/>
-<path d="M12 55 Q12 49 18 50 C37 53 53 61 60.5 74 L60.5 109 Q60.5 114 55.5 111 Q40 101 21 99 Q12 98 12 89 Z"/>
-</g>
-<g fill="#8ce8d0" transform="translate(128 0) scale(-1 1)">
-<circle cx="30" cy="31" r="13"/>
-<path d="M12 55 Q12 49 18 50 C37 53 53 61 60.5 74 L60.5 109 Q60.5 114 55.5 111 Q40 101 21 99 Q12 98 12 89 Z"/>
-</g>
-<g transform="translate(-4 -4) scale(1.04)">
-<path fill="#fff" d="M55 34Q55 29 60 32L80 44Q84 46.5 80 49L60 61Q55 64 55 59Z"/>
-</g>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img" aria-label="COSKI Connecting Skills"><rect width="1080" height="1080" fill="#14263e"/><g transform="translate(124 124) scale(6.5)"><rect width="128" height="128" rx="30" fill="#14263e"/><g transform="translate(-98 10) scale(2)" fill="#def3ff"><path fill-rule="evenodd" d="M81 0A28 27 0 1 1 81 54A28 27 0 1 1 81 0ZM81 11A15 16 0 1 0 81 43A15 16 0 1 0 81 11Z"/><path fill="#ff8058" d="M75 18Q75 16 77 17L91 25.5Q93.5 27 91 28.5L77 37Q75 38 75 36Z"/></g>
+</g></svg>
