@@ -1,4 +1,3 @@
-import { app } from '@azure/functions';
 import { cleanProfile, publicProfile } from './profile-data.js';
 import { originAllowed, profileStore, readSession } from './auth-core.js';
 async function readDocument(db,id) {
@@ -36,4 +35,3 @@ export async function handler(request,context) {
     return {status:503,jsonBody:{error:'Profile storage is temporarily unavailable'}};
   }
 }
-app.http('profile',{route:'profile',methods:['GET','PUT'],authLevel:'anonymous',handler});

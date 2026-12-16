@@ -1,10 +1,8 @@
-import { app } from '@azure/functions';
-import { profileStore } from './auth-core.js';
+import { listCourses } from './auth-core.js';
 
 export async function courseHandler(_request, context) {
     try {
-      const query = {query: 'SELECT c.id, c.name, c.courses, c.verifiedSkills FROM c WHERE ARRAY_LENGTH(c.courses) > 0'};
-      const {resources} = await profileStore().items.query(query).fetchAll();
+      const resources = await listCourses();
       const courses = resources.flatMap(profile => (profile.courses || []).map(course => ({
         ...course,
         tutorId: profile.id,
@@ -17,10 +15,3 @@ export async function courseHandler(_request, context) {
       return {status: 503, jsonBody: {error: 'Course catalog is temporarily unavailable'}};
     }
 }
-
-app.http('courses', {
-  route: 'courses',
-  methods: ['GET'],
-  authLevel: 'anonymous',
-  handler: courseHandler
-});

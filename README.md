@@ -1,6 +1,6 @@
 # COSKI — Connecting Skills
 
-COSKI is a learning network prototype with skill shorts, tutor profiles, courses, and skill checks. Learners can use email OTP or Google sign-in, and profile and course data is stored in Azure Cosmos DB.
+COSKI is a learning network prototype with skill shorts, tutor profiles, courses, and skill checks. Learners can use email OTP or Google sign-in. Profiles and courses are stored in a Neon Postgres database connected through Vercel, and videos are stored in Vercel Blob.
 
 ## Deploy on Vercel
 
@@ -12,7 +12,8 @@ Set these **Production** environment variables in Vercel before deploying:
 | --- | --- |
 | `APP_ORIGIN` | Exact public origin, such as `https://coski-azure.vercel.app` |
 | `AUTH_SECRET` | Secret used to hash OTP codes |
-| `COSMOS_CONNECTION_STRING` | Azure Cosmos DB connection string |
+| `DATABASE_URL` | Neon Postgres connection string |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob private store token |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web client ID |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | SMTP delivery settings |
 | `SMTP_READY` | `true` to enable email OTP |
@@ -21,4 +22,4 @@ Add the Vercel origin under **Authorized JavaScript origins** for the same Googl
 
 ## Local development
 
-The frontend is static HTML, CSS, and JavaScript in `app/`. The backend source is shared by Azure Functions (`api/src/`) and Vercel (`api/vercel.js`). Never commit `.env` files or service keys.
+The frontend is static HTML, CSS, and JavaScript in `app/`. The backend runs on Vercel through `api/vercel.js`. Create the `coski_documents` table with `kind TEXT NOT NULL`, `id TEXT NOT NULL`, `doc JSONB NOT NULL`, and `PRIMARY KEY(kind,id)` before first use. Never commit `.env` files or service keys.

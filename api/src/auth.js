@@ -1,4 +1,3 @@
-import { app } from '@azure/functions';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { OAuth2Client } from 'google-auth-library';
@@ -94,4 +93,3 @@ export async function authHandler(request,context) {
     return json(503,{error:'Authentication is temporarily unavailable'});
   }
 }
-app.http('auth',{route:'auth/{action}',methods:['GET','POST'],authLevel:'anonymous',handler:authHandler});

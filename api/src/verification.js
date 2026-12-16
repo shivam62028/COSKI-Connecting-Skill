@@ -1,4 +1,3 @@
-import { app } from '@azure/functions';
 import { originAllowed, profileStore, readSession } from './auth-core.js';
 
 const checks = {
@@ -60,10 +59,3 @@ export async function verificationHandler(request, context) {
       return {status: 503, jsonBody: {error: 'Skill check is temporarily unavailable'}};
     }
 }
-
-app.http('verification', {
-  route: 'verification',
-  methods: ['GET', 'POST'],
-  authLevel: 'anonymous',
-  handler: verificationHandler
-});

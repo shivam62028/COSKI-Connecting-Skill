@@ -1,15 +1,33 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { CosmosClient } from '@azure/cosmos';
+import { neon } from '@neondatabase/serverless';
 
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 let client;
 export function database() {
-  if (!process.env.COSMOS_CONNECTION_STRING) throw new Error('Cosmos connection is missing');
-  client ||= new CosmosClient(process.env.COSMOS_CONNECTION_STRING);
-  return client.database('coski');
+  if (!process.env.DATABASE_URL) throw new Error('Database connection is missing');
+  client ||= neon(process.env.DATABASE_URL).query;
+  return client;
 }
-export const authStore = () => database().container('auth');
-export const profileStore = () => database().container('profiles');
+const missing = () => Object.assign(new Error('Document not found'), {code:404});
+function store(kind) {
+  const sql=database();
+  return {
+    item(id) {return {
+      async read() {const rows=await sql('SELECT doc FROM coski_documents WHERE kind=$1 AND id=$2',[kind,id]);if(!rows.length)throw missing();return {resource:rows[0].doc};},
+      async delete() {const rows=await sql('DELETE FROM coski_documents WHERE kind=$1 AND id=$2 RETURNING id',[kind,id]);if(!rows.length)throw missing();},
+      async replace(doc) {const rows=await sql('UPDATE coski_documents SET doc=$3::jsonb WHERE kind=$1 AND id=$2 RETURNING id',[kind,id,JSON.stringify(doc)]);if(!rows.length)throw missing();return {resource:doc};}
+    };},
+    items: {
+      async create(doc) {try {await sql('INSERT INTO coski_documents(kind,id,doc) VALUES($1,$2,$3::jsonb)',[kind,doc.id,JSON.stringify(doc)]);}catch(error){if(error.code==='23505')error.code=409;throw error;}return {resource:doc};},
+      async upsert(doc) {await sql('INSERT INTO coski_documents(kind,id,doc) VALUES($1,$2,$3::jsonb) ON CONFLICT(kind,id) DO UPDATE SET doc=EXCLUDED.doc',[kind,doc.id,JSON.stringify(doc)]);return {resource:doc};}
+    }
+  };
+}
+export const authStore = () => store('auth');
+export const profileStore = () => store('profiles');
+export async function listCourses() {const rows=await database()('SELECT doc FROM coski_documents WHERE kind=$1 AND jsonb_array_length(CASE WHEN jsonb_typeof(doc->\'courses\')=\'array\' THEN doc->\'courses\' ELSE \'[]\'::jsonb END)>0',['profiles']);return rows.map(row=>row.doc);}
+export async function listPublishedVideos() {const rows=await database()('SELECT doc FROM coski_documents WHERE kind=$1 AND doc->>\'type\'=\'video\' AND doc->>\'status\'=\'published\' ORDER BY (doc->>\'createdAt\')::bigint DESC LIMIT 60',['profiles']);return rows.map(row=>row.doc);}
+export async function countRecentVideos(owner,since) {const rows=await database()('SELECT count(*)::int AS count FROM coski_documents WHERE kind=$1 AND doc->>\'type\'=\'video\' AND doc->>\'owner\'=$2 AND (doc->>\'createdAt\')::bigint>$3',['profiles',owner,since]);return rows[0].count;}
 export const hash = value => createHash('sha256').update(value).digest('hex');
 export function emailAddress(value) {
   const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
