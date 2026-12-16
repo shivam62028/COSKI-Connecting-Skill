@@ -1,7 +1,3 @@
 # COSKI launch reel
 
-The vertical reel is published as `app/coski-launch-reel.mp4`. It is 27 seconds long at 1080 × 1920 with spoken narration and on-screen captions. The script is in `voice.txt` and the artwork source is in `render.py`.
-
-Suggested Instagram caption
-
-> COSKI is open to new users! Discover skills through short lessons, explore tutors and courses, and connect with people who love learning. Join as a learner, tutor, or both. What skill would you learn first? The COSKI link is in our bio. #COSKI #LearnNewSkills #SkillLearning
+The 22.2 second reel in app/coski-launch-reel.mp4 is a vertical 1080 x 1920 animation at 30 fps. Run render.py with ModernGL, Pillow, SciPy, NumPy, Segoe UI Semibold and FFmpeg to generate motion.mp4. Run music.py to generate bed.wav. The final edit mixes the instrumental with the ElevenLabs Bella narration of voice.txt, delayed by 185 ms.
