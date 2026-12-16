@@ -6,17 +6,29 @@ import { authStore, clearSessionCookie, emailAddress, endSession, hash, newSessi
 const json = (status, body, headers = {}) => ({status, jsonBody:body, headers:{'Cache-Control':'no-store',...headers}});
 const otpId = email => `otp:${hash(email)}`;
 const otpHash = (email, code, salt) => createHmac('sha256', process.env.AUTH_SECRET).update(`${email}:${code}:${salt}`).digest('hex');
-const validSettings = () => ['AUTH_SECRET','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','APP_ORIGIN'].every(key => process.env[key]);
-const otpReady = () => process.env.SMTP_READY === 'true' && validSettings();
+const coreSettings = () => ['AUTH_SECRET','SMTP_FROM','APP_ORIGIN'].every(key => process.env[key]);
+const smtpSettings = () => process.env.SMTP_READY === 'true' && ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD'].every(key => process.env[key]);
+const otpReady = () => coreSettings() && Boolean(process.env.BREVO_API_KEY || smtpSettings());
 async function bodyOf(request) {
   const raw = await request.text();
   if (raw.length > 10000) throw new Error('Request too large');
   return JSON.parse(raw);
 }
 async function sendCode(email, code) {
+  const text=`Your COSKI code is ${code}. It expires in 10 minutes. If you did not request it, you can ignore this email.`;
+  if (process.env.BREVO_API_KEY) {
+    const response=await fetch('https://api.brevo.com/v3/smtp/email',{
+      method:'POST',
+      headers:{'api-key':process.env.BREVO_API_KEY,'content-type':'application/json','accept':'application/json'},
+      body:JSON.stringify({sender:{email:process.env.SMTP_FROM,name:'COSKI'},to:[{email}],subject:'Your COSKI sign-in code',textContent:text}),
+      signal:AbortSignal.timeout(15000)
+    });
+    if(!response.ok)throw new Error(`Brevo email API rejected request (${response.status})`);
+    return;
+  }
   const port = Number(process.env.SMTP_PORT);
   const transport = nodemailer.createTransport({host:process.env.SMTP_HOST,port,secure:port===465,auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASSWORD}});
-  await transport.sendMail({from:process.env.SMTP_FROM,to:email,subject:'Your COSKI sign-in code',text:`Your COSKI code is ${code}. It expires in 10 minutes. If you did not request it, you can ignore this email.`});
+  await transport.sendMail({from:process.env.SMTP_FROM,to:email,subject:'Your COSKI sign-in code',text});
 }
 async function requestOtp(input) {
   if (!otpReady()) return json(503,{error:'Email sign-in is not configured yet'});

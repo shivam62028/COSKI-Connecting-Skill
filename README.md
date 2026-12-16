@@ -15,10 +15,11 @@ Set these **Production** environment variables in Vercel before deploying:
 | `DATABASE_URL` | Neon Postgres connection string |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob private store token |
 | `GOOGLE_CLIENT_ID` | Google OAuth Web client ID |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | SMTP delivery settings |
-| `SMTP_READY` | `true` to enable email OTP |
+| `SMTP_FROM` | Sender address verified in Brevo |
+| `BREVO_API_KEY` | Brevo API key with Transactional email Send permission; preferred for Vercel OTP |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_READY` | Optional SMTP fallback; `SMTP_READY=true` enables it when no API key is set |
 
-Add the Vercel origin under **Authorized JavaScript origins** for the same Google OAuth Web client. If SMTP IP restrictions are enabled, allow the sending server's IP in the email provider; Vercel outbound IPs can change, so a fixed egress or an email API designed for serverless hosting is preferable for reliable production OTP.
+Add the Vercel origin under **Authorized JavaScript origins** for the same Google OAuth Web client. For email OTP on Vercel, use Brevo's transactional email API and keep the API key server-side. SMTP IP restrictions can block Vercel's changing outbound IPs.
 
 ## Local development
 
