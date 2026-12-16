@@ -31,7 +31,7 @@
   let timer;
 
   const move = () => {
-    reel.style.transition = 'transform 700ms cubic-bezier(.25,.8,.25,1)';
+    reel.style.transition = 'transform 480ms cubic-bezier(.25,.8,.25,1)';
     index += 1;
     reel.style.transform = `translateY(-${index * 100}%)`;
   };
@@ -43,7 +43,7 @@
 
   const start = () => {
     stop();
-    if (!motionPreference.matches && !document.hidden) timer = window.setInterval(move, 3200);
+    if (!motionPreference.matches && !document.hidden) timer = window.setInterval(move, 1800);
   };
 
   reel.addEventListener('transitionend', (event) => {
@@ -57,7 +57,5 @@
 
   document.addEventListener('visibilitychange', start);
   motionPreference.addEventListener('change', start);
-  reel.closest('.lesson-preview').addEventListener('mouseenter', stop);
-  reel.closest('.lesson-preview').addEventListener('mouseleave', start);
   start();
 })();
