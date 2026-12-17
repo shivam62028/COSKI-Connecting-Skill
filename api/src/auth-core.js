@@ -26,7 +26,25 @@ function store(kind) {
 export const authStore = () => store('auth');
 export const profileStore = () => store('profiles');
 export async function listCourses() {const rows=await database()('SELECT doc FROM coski_documents WHERE kind=$1 AND jsonb_array_length(CASE WHEN jsonb_typeof(doc->\'courses\')=\'array\' THEN doc->\'courses\' ELSE \'[]\'::jsonb END)>0',['profiles']);return rows.map(row=>row.doc);}
-export async function listPublishedVideos(offset=0,limit=20) {const rows=await database()('SELECT doc FROM coski_documents WHERE kind=$1 AND doc->>\'type\'=\'video\' AND doc->>\'status\'=\'published\' ORDER BY (doc->>\'createdAt\')::bigint DESC,id DESC LIMIT $2 OFFSET $3',['profiles',limit,offset]);return rows.map(row=>row.doc);}
+const approvedVideo = "(doc->>'status'='published' AND COALESCE(doc->'review'->'approved','false'::jsonb)='true'::jsonb)";
+export async function listPublishedVideos(offset=0,limit=20) {
+  const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
+    AND doc->>'type'='video' AND ${approvedVideo}
+    ORDER BY (doc->>'createdAt')::bigint DESC,id DESC LIMIT $1 OFFSET $2`,[limit,offset]);
+  return rows.map(row=>row.doc);
+}
+export async function reviewQueue() {
+  const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
+    AND doc->>'type'='video' AND doc->>'status' IN ('review','published') AND NOT ${approvedVideo}
+    ORDER BY (doc->'report' IS NOT NULL) DESC,(doc->>'createdAt')::bigint,id LIMIT 20`);
+  return rows.map(row=>row.doc);
+}
+// Compare-and-swap keeps stale reviews and concurrent uploads from overwriting decisions.
+export async function updateVideo(before,after) {
+  const rows=await database()(`UPDATE coski_documents SET doc=$3::jsonb WHERE kind='profiles'
+    AND id=$1 AND doc=$2::jsonb RETURNING id`,[before.id,JSON.stringify(before),JSON.stringify(after)]);
+  return rows.length===1;
+}
 export async function countRecentVideos(owner,since) {const rows=await database()('SELECT count(*)::int AS count FROM coski_documents WHERE kind=$1 AND doc->>\'type\'=\'video\' AND doc->>\'owner\'=$2 AND (doc->>\'createdAt\')::bigint>$3',['profiles',owner,since]);return rows[0].count;}
 export const hash = value => createHash('sha256').update(value).digest('hex');
 export function emailAddress(value) {
