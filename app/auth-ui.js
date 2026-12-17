@@ -57,7 +57,10 @@ async function startGoogle() {
     document.querySelector('.auth-symbol')?.remove();
     document.getElementById('googleButton').remove();
     document.querySelector('.auth-separator').remove();
-    if(!signup)document.querySelector('.auth-card h2 + p').textContent='Enter your email to receive a one-time code.';
+    if(!signup){
+      document.querySelector('.auth-card h2 + p').textContent='Enter your email to receive a one-time code.';
+      document.querySelector('.auth-card').insertAdjacentHTML('beforeend','<p class="auth-switch"><a href="/portal.html?demo=1">Explore the demo without signing in</a></p>');
+    }
     return;
   }
   const response = await fetch('/api/auth/config',{cache:'no-store'});
