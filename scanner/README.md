@@ -1,6 +1,6 @@
 # COSKI local moderation
 
-The Windows user runs start.ps1 at sign-in from %LOCALAPPDATA%\CoskiScanner. The worker checks for new jobs every 15 minutes when idle and after 3 seconds when busy. Review status.txt for the latest connection state. To disable auto-start remove the COSKI Video Scanner shortcut from shell:startup. Stop the running worker before updating its files.
+The scanner runs under the current Windows user. Automatic startup is not configured. After restarting Windows, run Start COSKI Scanner.cmd in %LOCALAPPDATA%\CoskiScanner and keep the window open. The launcher uses the installed PowerShell 7 path, which may need updating after an app upgrade. The worker checks every 15 minutes when idle and after 3 seconds when busy. Review status.txt for the latest connection state. Stop the running worker before updating its files.
 
 This installation uses Python 3.13, av 19.1.0, numpy 2.5.5, pillow 13.0.0, onnxruntime 1.32.0, faster-whisper 1.2.1 and cryptography 51.0.1. Keep the local runtime patched. Copy the three scripts into the venv root alongside these model files from Hugging Face:
 
