@@ -22,7 +22,7 @@ export async function handler(request,context) {
     }
     if(request.method==='PUT') {
       const raw=await request.text();
-      if(raw.length>20000) return {status:413,jsonBody:{error:'Profile is too large'}};
+      if(raw.length>40000) return {status:413,jsonBody:{error:'Profile is too large'}};
       let input;
       try {input=JSON.parse(raw)} catch {return {status:400,jsonBody:{error:'Invalid JSON'}}}
       const profile=cleanProfile(input,identity,existing||{});

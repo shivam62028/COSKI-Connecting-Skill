@@ -23,6 +23,9 @@ export function cleanProfile(input, identity, existing = {}) {
     name: cleanText(input.name, 60) || cleanText(existing.name, 60) || cleanText(identity.accountName, 60),
     bio: cleanText(input.bio, 220), role,
     tutorProfile: {skill:validSkills.has(tutor.skill)?tutor.skill:'chess',price:Number.isFinite(price)?Math.max(1,Math.min(1000,Math.round(price))):25,headline:cleanText(tutor.headline,80),about:cleanText(tutor.about,400)},
+    journal:Array.isArray(input.journal) ? input.journal.slice(-28).map(entry=>({
+      lesson:cleanIds([entry?.lesson],1)[0], note:cleanText(entry?.note,240), day:cleanText(entry?.day,10)
+    })).filter(entry=>entry.lesson && entry.note && /^\d{4}-\d{2}-\d{2}$/.test(entry.day)) : existing.journal || [],
     goals:cleanSkills(input.goals),
     completed:cleanIds(input.completed,250),
     saved:cleanIds(input.saved,250),
@@ -39,7 +42,7 @@ export function publicProfile(doc) {
   const {id,identityProvider,accountName,createdAt,updatedAt}=doc;
   const profile = Object.fromEntries([
     'name','bio','role','tutorProfile','goals','completed','saved','connections',
-    'bookings','courses','verifiedSkills','certificates','tutorRequests'
+    'journal','bookings','courses','verifiedSkills','certificates','tutorRequests'
   ].map(key => [key, doc[key]]).filter(([, value]) => value !== undefined));
   return {profile,account:{id,provider:identityProvider,name:accountName,createdAt,updatedAt}};
 }
