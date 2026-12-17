@@ -20,6 +20,8 @@ public class MainActivity extends Activity {
     LinearLayout header;
     WebView web;
     VideoView video;
+    View fullscreenVideo;
+    WebChromeClient.CustomViewCallback fullscreenCallback;
     ProgressBar bar;
     JSONArray lessons;
     SharedPreferences prefs;
@@ -89,6 +91,14 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView w,String url){CookieManager.getInstance().flush();}
         });
         web.setWebChromeClient(new WebChromeClient(){
+            public void onShowCustomView(View view,CustomViewCallback callback){
+                if(fullscreenVideo!=null){callback.onCustomViewHidden();return;}
+                fullscreenVideo=view;fullscreenCallback=callback;
+                content.removeAllViews();content.addView(view,-1,-1);
+                header.setVisibility(View.GONE);
+                getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);
+            }
+            public void onHideCustomView(){exitFullscreen();}
             public void onProgressChanged(WebView w,int p){
                 bar.setProgress(p);bar.setVisibility(p<100&&mode.equals("online")?View.VISIBLE:View.INVISIBLE);
             }
@@ -112,6 +122,7 @@ public class MainActivity extends Activity {
     }
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
     void screen(String name){
+        exitFullscreen();
         if(video!=null){video.stopPlayback();video=null;}
         mode=name;header.removeAllViews();content.removeAllViews();bar.setVisibility(View.INVISIBLE);
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.wordmark);logo.setContentDescription("COSKI");
@@ -202,10 +213,22 @@ public class MainActivity extends Activity {
         }
     }
     void back(){
+        if(fullscreenVideo!=null){exitFullscreen();return;}
         if(mode.equals("quiz"))lesson(current);
         else if(mode.equals("lesson"))library();
         else if(mode.equals("library")){if(failed)finish();else online();}
-        else if(web.canGoBack())web.goBack();else finish();
+        else if(web.canGoBack())web.goBack();
+        else new AlertDialog.Builder(this).setMessage("Close COSKI?")
+            .setNegativeButton("Stay",null).setPositiveButton("Close",(d,i)->finish()).show();
+    }
+    void exitFullscreen(){
+        if(fullscreenVideo==null)return;
+        content.removeView(fullscreenVideo);
+        fullscreenVideo=null;
+        header.setVisibility(View.VISIBLE);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        if(fullscreenCallback!=null){fullscreenCallback.onCustomViewHidden();fullscreenCallback=null;}
+        if(mode.equals("online")&&web.getParent()==null)content.addView(web,-1,-1);
     }
     public void onBackPressed(){back();}
     protected void onPause(){if(video!=null)video.pause();web.onPause();super.onPause();}
