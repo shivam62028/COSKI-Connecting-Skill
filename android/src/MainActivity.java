@@ -5,6 +5,7 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.provider.MediaStore;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
@@ -26,6 +27,7 @@ public class MainActivity extends Activity {
     JSONArray lessons;
     SharedPreferences prefs;
     ValueCallback<Uri[]> files;
+    Uri captureUri;
     boolean failed;
     String mode="online";
     int current;
@@ -106,8 +108,27 @@ public class MainActivity extends Activity {
                 if(w.getUrl()==null||!trusted(Uri.parse(w.getUrl())))return false;
                 if(files!=null)files.onReceiveValue(null);
                 files=cb;
-                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/mp4"),10);}
-                catch(ActivityNotFoundException e){files=null;cb.onReceiveValue(null);}
+                try{
+                    Intent pick;
+                    if(options.isCaptureEnabled()){
+                        ContentValues values=new ContentValues();
+                        values.put(MediaStore.Video.Media.DISPLAY_NAME,"COSKI-"+System.currentTimeMillis()+".mp4");
+                        values.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
+                        captureUri=getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values);
+                        if(captureUri==null)throw new IllegalStateException("Camera storage is unavailable");
+                        pick=new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+                        pick.putExtra(MediaStore.EXTRA_OUTPUT,captureUri);
+                        pick.putExtra(MediaStore.EXTRA_VIDEO_QUALITY,1);
+                        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    }else{
+                        pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/mp4");
+                    }
+                    startActivityForResult(pick,10);
+                }catch(Exception e){
+                    if(captureUri!=null)getContentResolver().delete(captureUri,null,null);
+                    captureUri=null;files=null;cb.onReceiveValue(null);
+                    toast("Camera or gallery is unavailable.");
+                }
                 return true;
             }
         });
@@ -117,7 +138,9 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int code,int result,Intent intent){
         super.onActivityResult(code,result,intent);
         if(code!=10||files==null)return;
-        Uri uri=result==RESULT_OK&&intent!=null?intent.getData():null;
+        Uri uri=result==RESULT_OK?(captureUri!=null?captureUri:intent!=null?intent.getData():null):null;
+        if(result!=RESULT_OK&&captureUri!=null)getContentResolver().delete(captureUri,null,null);
+        captureUri=null;
         files.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);files=null;
     }
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}

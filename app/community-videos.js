@@ -22,7 +22,7 @@ function shortsPage(){
  const list=window.currentShortList=feedItems();
  shortIndex=Math.max(0,Math.min(shortIndex,list.length-1));
  const s=list[shortIndex];
- const head=`<div class="page-head"><h1>Skill Videos</h1><button class="create" data-create>+ Create video</button></div>
+ const head=`<div class="page-head"><h1>Skill Videos</h1><div class="create-actions"><button class="create" data-create aria-label="Record a video">+ Record</button><button class="more-create" data-gallery aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div></div>
  <button id="reviewVideos" class="text-link" ${videoPermissions?.reviewer?"":"hidden"}>Review uploads</button><div class="topics">${['All','Shorts','Community','Tutor lessons',...skills.map(x=>x.name)].map(t=>`<button class="chip ${filter===t?'active':''}" data-filter="${t}">${t}</button>`).join('')}</div>`;
  if(!s)return head+`<div class="empty">${videoLoading?'':videoHasMore?'No matches in the videos loaded so far.':'No videos in this category yet.'}${queueMarkup()}</div>`;
  return head+`<div class="shorts-layout"><div class="player-card"><div class="short-stage">
@@ -56,9 +56,9 @@ document.addEventListener('click',event=>{
  if(el.id==='unblockCreators'&&confirm('Unblock all creators?')){
   state.blockedCreators=[];save();render();return;
  }
- if(el.hasAttribute('data-create')){
+ if(el.hasAttribute('data-create')||el.hasAttribute('data-gallery')){
   app.querySelector('video')?.pause();
-  openComposer();
+  openComposer(el.hasAttribute('data-gallery')?'gallery':'camera');
  }
  if(el.dataset.feedId){
   shortIndex=window.currentShortList.findIndex(v=>v.id===el.dataset.feedId);
@@ -66,7 +66,15 @@ document.addEventListener('click',event=>{
  }
  if(el.id==='loadMoreVideos'||el.hasAttribute('data-retry'))loadCommunityVideos(!videoHasMore);
 });
-function openComposer(){openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Submit a lesson</h2><p>Only educational videos are allowed. No pornography, abuse, scams, illegal promotions or unrelated content. AI checks video frames and speech on a COSKI-managed computer. Flagged or uncertain uploads stay private for human review. Shorts: up to 90 seconds / 30 MB. Tutor videos: up to 20 minutes / 200 MB. Five uploads per day.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><label for="videoFile">MP4 video</label><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required><label><input type="checkbox" required style="width:auto"> I have permission to post this video and agree to the <a href="/privacy.html#rules">community rules</a>.</label><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`)}
+function openComposer(source='camera'){
+ openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Create a skill video</h2><div class="create-actions"><button type="button" class="create" id="recordVideo">● Record video</button><button type="button" class="more-create" id="galleryVideo" aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div><p id="fileChoice">Record a video or use ⋯ to choose one from your gallery.</p><p>Shorts: up to 90 seconds / 30 MB. Tutor lessons: up to 20 minutes / 200 MB. Five uploads per day. Videos stay private while screened.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required class="video-file-picker" aria-label="MP4 video"><label><input type="checkbox" required style="width:auto"> I have permission to post this video and agree to the <a href="/privacy.html#rules">community rules</a>.</label><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`);
+ const file=document.getElementById('videoFile');
+ const choose=kind=>{if(kind==='camera')file.setAttribute('capture','environment');else file.removeAttribute('capture');file.click()};
+ document.getElementById('recordVideo').onclick=()=>choose('camera');
+ document.getElementById('galleryVideo').onclick=()=>choose('gallery');
+ file.onchange=()=>{document.getElementById('fileChoice').textContent=file.files[0]?.name||'No video selected';};
+ choose(source);
+}
 function loadCommunityVideos(reset=true){
  if(videoLoading)return pendingFeed;
  pendingFeed=fetchVideoPage(reset);
