@@ -112,11 +112,6 @@ main{padding-bottom:100px!important}
 .search-wrap{min-width:0;flex:1}
 .search-wrap input{width:0}
 .top-actions,.mobile-menu{flex-shrink:0}
-#composer{margin:12px 0 28px}
-#composer summary{cursor:pointer;width:max-content}
-#composer[open] summary{margin-bottom:18px}
-#communityFeed video{border-radius:14px}
-#communityFeed article{padding:12px;overflow-wrap:anywhere}
 @media(max-width:850px){
 .sidebar:not(.open){transform:translateX(-110%);visibility:hidden}
 .sidebar.open{left:0}
@@ -127,3 +122,8 @@ main{padding-bottom:100px!important}
 .watch{padding:8px;gap:5px}
 .greet button svg{display:none}
 }
+.shorts-layout .short-video{object-fit:contain}
+.lesson-panel,.lesson-panel h2,.next-item{min-width:0;overflow-wrap:anywhere}
+#feedQueue{margin-top:18px}
+#videoPostForm{padding:16px 0;border:none;box-shadow:none}
+@media(max-width:600px){.page-head:has([data-create]){flex-direction:row;align-items:center}.page-head [data-create]{padding:10px;font-size:13px}}

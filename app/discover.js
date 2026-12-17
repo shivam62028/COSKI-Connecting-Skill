@@ -52,7 +52,7 @@ function homePage(){
  <div><button class="watch" data-short="${s.id}">${glyph('play')} Watch now</button>${bookmark(s)}</div></div>
  <div class="pager"><button data-step="-1" aria-label="Previous feature">${glyph('chevron-left')}</button><button data-step="1" aria-label="Next feature">${glyph('chevron-right')}</button></div></article>
  ${progressPanel()}</div>
- <div class="greet"><h2>More to explore</h2><button data-page="shorts">All shorts ${glyph('arrow-right')}</button></div>
+ <div class="greet"><h2>More to explore</h2><button data-page="shorts">All videos ${glyph('arrow-right')}</button></div>
  ${shelf(list.filter(x=>x!==s))}`
 }
 function libraryPage(){
@@ -70,7 +70,7 @@ function practicePage(){
 }
 function openSharedLesson(){
  const lesson=new URLSearchParams(location.search).get('lesson');
- if(byId(lesson)&&app.querySelector('.feature-row')){page='shorts';shortIndex=shorts.indexOf(byId(lesson));render()}
+ if(byId(lesson)&&app.querySelector('.feature-row')){page='shorts';shortIndex=feedItems().indexOf(byId(lesson));render()}
 }
 function bindDiscovery(){
  document.querySelectorAll('.own').forEach(el=>el.textContent=state.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'ME');
@@ -90,6 +90,7 @@ function bindDiscovery(){
  if(!video)return;
  const id=window.currentShortList[shortIndex].id;
  video.onended=()=>{
+  if(!byId(id))return;
   if(!state.completed.includes(id)){state.completed.push(id);save();notify('Lesson completed')}
   app.querySelector('[data-action="complete-short"]').textContent='Completed ✓';
  };

@@ -1,16 +1,79 @@
 let communityVideos=[],videoFeedError='',videoBusy=false,videoLoading=false,videoPage=0,videoHasMore=false;
-let videoKindFilter='all',composeOpen=false;
-function videosPage(){return `<div class="page-head"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h1>Community videos</h1><p>Share a short lesson. Explore longer lessons from tutors.</p></div></div><details id="composer" ${composeOpen?"open":""}><summary class="create">+ Create video</summary><form id="videoPostForm" class="card profile-panel"><h2>Post your video</h2><p>Record a lesson on your phone, then upload the MP4 here. Shorts: up to 90 seconds / 30 MB. Tutor videos: up to 20 minutes / 200 MB. Five uploads per day.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><label for="videoFile">MP4 video</label><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required><button class="btn orange" type="submit">Upload and publish</button><p id="videoPostStatus" role="status"></p></form></details><div id="communityFeed">${communityFeed()}</div>`;}
-function communityFeed(){return `<div class="topics">${[['all','Latest videos'],['short','Shorts'],['long','Tutor lessons']].map(([id,label])=>`<button class="chip ${videoKindFilter===id?'active':''}" data-kind="${id}">${label}</button>`).join('')}</div><p role="status">${esc(videoFeedError)}</p><div class="grid course-grid">${communityVideos.filter(v=>videoKindFilter==="all"||v.kind===videoKindFilter).map(v=>`<article class="card"><video controls playsinline preload="metadata" style="width:100%;max-height:480px;background:#15263b" src="${esc(v.url)}"></video><h3>${esc(v.title)}</h3><p>${esc(v.creator)} · ${v.kind==='short'?'Short':'Tutor lesson'} · ${Math.ceil(v.duration)}s</p></article>`).join('')||'<p>No matching videos loaded yet.</p>'}</div>${videoHasMore?'<button class="btn" id="loadMoreVideos" type="button">Load more videos</button>':''}`;}
-async function loadCommunityVideos(reset=true){if(videoLoading)return;videoLoading=true;const nextPage=reset?1:videoPage+1;try{const r=await fetch(`/api/videos?page=${nextPage}`);if(!r.ok)throw Error();const data=await r.json();communityVideos=reset?data.videos:[...communityVideos,...data.videos];videoPage=nextPage;videoHasMore=Boolean(data.hasMore);videoFeedError='';}catch{videoFeedError='Videos could not load. Please refresh to try again.';}finally{videoLoading=false;}if(page==='videos'&&!videoBusy)updateFeed();}
-document.addEventListener('submit',async event=>{if(event.target.id!=='videoPostForm')return;event.preventDefault();if(videoBusy)return;const form=event.target,status=form.querySelector('[role=status]'),button=form.querySelector('button');if(new URLSearchParams(location.search).get('demo')==='1'){status.textContent='Sign in to upload your video.';return;}const data=new FormData(form),file=data.get('video'),kind=data.get('kind');if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024){status.textContent='Choose a video within the size limit.';return;}videoBusy=true;button.disabled=true;try{status.textContent='Preparing upload…';const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title:data.get('title'),kind,size:file.size})});const prepared=await r.json();if(!r.ok)throw Error(prepared.error);status.textContent='Uploading video. Keep this page open…';await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});status.textContent='Checking video duration and publishing…';const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});const result=await done.json();if(!done.ok)throw Error(result.error);form.reset();status.textContent='Your video is published!';videoBusy=false;await loadCommunityVideos();notify('Your video is published!');}catch(error){status.textContent=error.message;}finally{videoBusy=false;button.disabled=false;} });
+let fetchedAt=0, pendingFeed;
+function feedItems(){
+ const mixed=[];
+ for(let i=0;i<Math.max(shorts.length,communityVideos.length);i++){
+  if(shorts[i])mixed.push(shorts[i]);
+  if(communityVideos[i])mixed.push(communityVideos[i]);
+ }
+ return mixed.filter(v=>filter==='All'||(filter==='Shorts'&&v.kind!=='long')||
+  (filter==='Tutor lessons'&&v.kind==='long')||(filter==='Community'&&v.url)||
+  (!v.url&&skill(v.skill).name===filter));
+}
+function queueMarkup(){
+ const list=window.currentShortList;
+ const next=list.slice(shortIndex+1).concat(list.slice(0,shortIndex));
+ return (next.length?'<h3>Up next</h3>':'')+next.slice(0,5).map(v=>
+  `<button class="next-item" data-feed-id="${esc(v.id)}"><span>${v.url?glyph('video'):v.icon}</span><span>${esc(v.title)}<br><small>${v.url?esc(v.creator):skill(v.skill).name}</small></span></button>`).join('')+
+  (videoLoading?'<p role="status">Loading community videos...</p>':videoFeedError?'<button class="text-link" data-retry>Community videos unavailable. Retry</button>':videoHasMore?'<button class="btn" id="loadMoreVideos">Load more videos</button>':'');
+}
+function shortsPage(){
+ if(!videoLoading&&!videoFeedError&&Date.now()-fetchedAt>300000)loadCommunityVideos();
+ const list=window.currentShortList=feedItems();
+ shortIndex=Math.max(0,Math.min(shortIndex,list.length-1));
+ const s=list[shortIndex];
+ const head=`<div class="page-head"><h1>Skill Videos</h1><button class="create" data-create>+ Create video</button></div>
+ <div class="topics">${['All','Shorts','Community','Tutor lessons',...skills.map(x=>x.name)].map(t=>`<button class="chip ${filter===t?'active':''}" data-filter="${t}">${t}</button>`).join('')}</div>`;
+ if(!s)return head+`<div class="empty">${videoLoading?'':videoHasMore?'No matches in the videos loaded so far.':'No videos in this category yet.'}${queueMarkup()}</div>`;
+ return head+`<div class="shorts-layout"><div class="player-card"><div class="short-stage">
+ <video class="short-video" src="${esc(s.url||'./media/'+s.skill+'.mp4')}" autoplay muted playsinline controls preload="metadata" aria-label="${esc(s.title)} video"></video></div>
+ <div class="player-actions"><button data-action="prev-short">Previous</button>
+ ${s.url?'':`<button class="primary" data-share="${s.id}">Share</button>`}
+ <button data-action="next-short">Next</button></div></div>
+ <div class="lesson-panel"><div class="card"><span class="eyebrow">${s.url?s.kind==='long'?'TUTOR LESSON':'COMMUNITY SHORT':skill(s.skill).name}</span>
+ <h2>${esc(s.title)}</h2><p>By ${esc(s.creator)}</p>
+ ${s.url?'':`<button class="create" data-drill="${s.id}">Try it yourself</button><h3>Remember this</h3><div class="takeaway">${esc(s.takeaway)}</div><div class="modal-actions" style="margin-top:20px"><button class="btn ${state.saved.includes(s.id)?'light':'outline'}" data-action="save-short" data-id="${s.id}">${state.saved.includes(s.id)?'Saved ✓':'Save lesson'}</button><button class="btn orange" data-action="complete-short" data-id="${s.id}">${state.completed.includes(s.id)?'Completed ✓':'Mark complete'}</button></div>`}</div>
+ <div class="next-list" id="feedQueue">${queueMarkup()}</div></div></div>`;
+}
 function updateFeed(){
- const container=document.getElementById('communityFeed');
- if(container)container.innerHTML=communityFeed();
+ if(page!=='shorts')return;
+ const active=window.currentShortList?.[shortIndex];
+ const list=feedItems();
+ const index=list.findIndex(v=>v.id===active?.id);
+ if(index<0){shortIndex=0;render();return}
+ window.currentShortList=list;
+ shortIndex=index;
+ document.getElementById('feedQueue').innerHTML=queueMarkup();
 }
 document.addEventListener('click',event=>{
- const tab=event.target.closest('[data-kind]');
- if(tab){videoKindFilter=tab.dataset.kind;updateFeed();return}
- composeOpen=!!event.target.closest('.top-actions .create,.dock [data-page="videos"]');
- if(event.target.closest('#loadMoreVideos'))loadCommunityVideos(false);else if(event.target.closest('[data-page="videos"]'))loadCommunityVideos();});
-
+ const el=event.target.closest('button');
+ if(!el)return;
+ if(el.hasAttribute('data-create')){
+  app.querySelector('video')?.pause();
+  openComposer();
+ }
+ if(el.dataset.feedId){
+  shortIndex=window.currentShortList.findIndex(v=>v.id===el.dataset.feedId);
+  render();
+ }
+ if(el.id==='loadMoreVideos'||el.hasAttribute('data-retry'))loadCommunityVideos(!videoHasMore);
+});
+function openComposer(){openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Post your video</h2><p>Record a lesson on your phone, then upload the MP4 here. Shorts: up to 90 seconds / 30 MB. Tutor videos: up to 20 minutes / 200 MB. Five uploads per day.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><label for="videoFile">MP4 video</label><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required><button class="btn orange" type="submit">Upload and publish</button><p id="videoPostStatus" role="status"></p></form>`)}
+function loadCommunityVideos(reset=true){
+ if(videoLoading)return pendingFeed;
+ pendingFeed=fetchVideoPage(reset);
+ return pendingFeed;
+}
+async function fetchVideoPage(reset){
+ videoLoading=true;const nextPage=reset?1:videoPage+1;try{const r=await fetch(`/api/videos?page=${nextPage}`);if(!r.ok)throw Error();const data=await r.json();communityVideos=reset?data.videos:[...communityVideos,...data.videos];fetchedAt=Date.now();videoPage=nextPage;videoHasMore=Boolean(data.hasMore);videoFeedError='';}catch{videoFeedError='Videos could not load. Please refresh to try again.';}finally{videoLoading=false;}updateFeed();}
+document.addEventListener('submit',async event=>{if(event.target.id!=='videoPostForm')return;event.preventDefault();if(videoBusy)return;const form=event.target,status=form.querySelector('[role=status]'),button=form.querySelector('button');if(new URLSearchParams(location.search).get('demo')==='1'){status.textContent='Sign in to upload your video.';return;}const data=new FormData(form),file=data.get('video'),kind=data.get('kind');if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024){status.textContent='Choose a video within the size limit.';return;}videoBusy=true;button.disabled=true;try{status.textContent='Preparing upload…';const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title:data.get('title'),kind,size:file.size})});const prepared=await r.json();if(!r.ok)throw Error(prepared.error);status.textContent='Uploading video. Keep this page open…';await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});status.textContent='Checking video duration and publishing…';const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});const result=await done.json();if(!done.ok)throw Error(result.error);form.reset();status.textContent='Your video is published!';const showPublished=form.isConnected;
+ if(showPublished)closeModal();
+ if(videoLoading)await pendingFeed;
+ await loadCommunityVideos();
+ if(showPublished){
+  go('shorts');
+  filter='Community';
+  shortIndex=Math.max(0,feedItems().findIndex(v=>v.id===prepared.id));
+  render();
+ }
+ notify('Your video is published!');}catch(error){status.textContent=error.message;}finally{videoBusy=false;button.disabled=false;} });
