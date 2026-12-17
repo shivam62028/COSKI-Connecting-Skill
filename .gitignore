@@ -5,3 +5,5 @@ work/
 
 .vercel
 .env*
+
+android/build/

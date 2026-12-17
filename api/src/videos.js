@@ -1,6 +1,6 @@
 import {authenticateScan,finishScan} from './scan.js';
 import { blockedMetadata, canReview, decision, reasons } from './video-policy.js';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import ffprobe from 'ffprobe-static';
@@ -22,7 +22,7 @@ export async function videoHandler(request,context) {
    const page=Number(rawPage);
    if(!Number.isSafeInteger(page)||page<1||page>10000) return reply(400,{error:'Invalid page'});
    const resources=await listPublishedVideos((page-1)*20,21);
-   return reply(200,{videos:await Promise.all(resources.slice(0,20).map(async v=>({id:v.id,title:v.title,kind:v.kind,creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')}))),hasMore:resources.length>20,page});
+   return reply(200,{videos:await Promise.all(resources.slice(0,20).map(async v=>({id:v.id,creatorKey:createHmac("sha256",process.env.AUTH_SECRET).update(v.owner).digest("hex").slice(0,40),title:v.title,kind:v.kind,creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')}))),hasMore:resources.length>20,page});
   }
   if(request.method!=='POST') return reply(405,{error:'Method not allowed'});
   const input=await request.json();

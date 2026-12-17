@@ -29,6 +29,7 @@ export function cleanProfile(input, identity, existing = {}) {
     goals:cleanSkills(input.goals),
     completed:cleanIds(input.completed,250),
     saved:cleanIds(input.saved,250),
+    blockedCreators:cleanIds(input.blockedCreators??existing.blockedCreators,250),
     connections:cleanIds(input.connections,250),
     bookings,
     courses,
@@ -42,7 +43,7 @@ export function publicProfile(doc) {
   const {id,identityProvider,accountName,createdAt,updatedAt}=doc;
   const profile = Object.fromEntries([
     'name','bio','role','tutorProfile','goals','completed','saved','connections',
-    'journal','bookings','courses','verifiedSkills','certificates','tutorRequests'
+    'blockedCreators','journal','bookings','courses','verifiedSkills','certificates','tutorRequests'
   ].map(key => [key, doc[key]]).filter(([, value]) => value !== undefined));
   return {profile,account:{id,provider:identityProvider,name:accountName,createdAt,updatedAt}};
 }

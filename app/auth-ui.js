@@ -52,6 +52,12 @@ codeForm.addEventListener('submit', async event => {
   } catch (error) { message(error.message); verifyButton.disabled = false; }
 });
 async function startGoogle() {
+  if(navigator.userAgent.includes('CoskiAndroid/')){
+    document.getElementById('googleButton').remove();
+    document.querySelector('.auth-separator').remove();
+    if(!signup)document.querySelector('.auth-card h2 + p').textContent='Enter your email to receive a one-time code.';
+    return;
+  }
   const response = await fetch('/api/auth/config',{cache:'no-store'});
   if (!response.ok) throw new Error('Sign-in setup is unavailable.');
   const config = await response.json();

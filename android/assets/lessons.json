@@ -1,0 +1,248 @@
+[
+  {
+    "id": "chess",
+    "name": "Chess",
+    "color": "#e3e0ff",
+    "title": "Win the center in your first five moves",
+    "detail": "Move your central pawns and develop your knights before chasing captures.",
+    "takeaway": "Try 1.e4 or 1.d4, develop pieces, and castle early.",
+    "challenge": "Write your first three moves as White. Which central squares do they control?",
+    "quiz": [
+      [
+        "What is the best early goal in most chess openings?",
+        [
+          "Move the queen immediately",
+          "Control the center and develop pieces",
+          "Push every pawn",
+          "Trade all pieces"
+        ],
+        1
+      ],
+      [
+        "What does castling mainly help with?",
+        [
+          "Protecting your king",
+          "Promoting a pawn",
+          "Capturing a rook",
+          "Ending the game"
+        ],
+        0
+      ],
+      [
+        "Which piece can jump over others?",
+        [
+          "Bishop",
+          "Rook",
+          "Queen",
+          "Knight"
+        ],
+        3
+      ]
+    ]
+  },
+  {
+    "id": "design",
+    "name": "UI Design",
+    "color": "#ffe2d2",
+    "title": "One spacing trick that fixes busy screens",
+    "detail": "Use a simple spacing scale so related items feel related.",
+    "takeaway": "Start with 8, 16, and 24 pixels between groups.",
+    "challenge": "Pick a crowded screen. Which two elements would you group together, and where would you add space?",
+    "quiz": [
+      [
+        "What helps users scan a screen quickly?",
+        [
+          "Clear visual hierarchy",
+          "More font styles",
+          "Tiny text",
+          "Equal emphasis everywhere"
+        ],
+        0
+      ],
+      [
+        "Which spacing is usually easiest to maintain?",
+        [
+          "Random values",
+          "A consistent scale",
+          "No whitespace",
+          "One pixel everywhere"
+        ],
+        1
+      ],
+      [
+        "Why test a design with users?",
+        [
+          "To confirm assumptions",
+          "To get useful feedback",
+          "To remove all color",
+          "To avoid revisions"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "coding",
+    "name": "Coding",
+    "color": "#d8f2e9",
+    "title": "Understand loops quickly",
+    "detail": "A loop runs the same instruction for each item in a collection.",
+    "takeaway": "Think: for each item, do one small action.",
+    "challenge": "Write a loop that prints the numbers 1 through 5 in your favourite language.",
+    "quiz": [
+      [
+        "What does a loop do?",
+        [
+          "Repeats an action",
+          "Deletes a file",
+          "Starts the browser",
+          "Stores only text"
+        ],
+        0
+      ],
+      [
+        "What is a variable?",
+        [
+          "A named value",
+          "A keyboard key",
+          "An error",
+          "A network cable"
+        ],
+        0
+      ],
+      [
+        "What should you do when code fails?",
+        [
+          "Guess blindly",
+          "Read the error and isolate the problem",
+          "Delete the project",
+          "Stop testing"
+        ],
+        1
+      ]
+    ]
+  },
+  {
+    "id": "speaking",
+    "name": "Public Speaking",
+    "color": "#ffecc8",
+    "title": "The power of a two-second pause",
+    "detail": "A short pause gives your audience time to absorb your point.",
+    "takeaway": "Pause after your key sentence, then continue.",
+    "challenge": "Write the first two lines of a talk. Mark a two-second pause with // and rehearse it aloud.",
+    "quiz": [
+      [
+        "Why use a pause after a key point?",
+        [
+          "To let listeners absorb it",
+          "To hide the topic",
+          "To avoid eye contact",
+          "To shorten every talk"
+        ],
+        0
+      ],
+      [
+        "What is a strong opening?",
+        [
+          "An unrelated apology",
+          "A clear idea or story",
+          "A list of every detail",
+          "Reading your slides"
+        ],
+        1
+      ],
+      [
+        "What improves a presentation most?",
+        [
+          "Practice and feedback",
+          "More text on slides",
+          "Speaking faster",
+          "Avoiding questions"
+        ],
+        0
+      ]
+    ]
+  },
+  {
+    "id": "finance",
+    "name": "Personal Finance",
+    "color": "#d9ebff",
+    "title": "A simple way to start budgeting",
+    "detail": "Separate essentials, future goals, and flexible spending.",
+    "takeaway": "Track one week of spending before setting a target.",
+    "challenge": "Split an imaginary ₹1,000 between needs, wants and savings. Explain one trade-off.",
+    "quiz": [
+      [
+        "What is a good first budgeting step?",
+        [
+          "Track current spending",
+          "Buy a product",
+          "Ignore small costs",
+          "Guess your income"
+        ],
+        0
+      ],
+      [
+        "Why keep an emergency fund?",
+        [
+          "For unexpected expenses",
+          "For guaranteed returns",
+          "To replace a budget",
+          "To avoid all risk"
+        ],
+        0
+      ],
+      [
+        "What should a useful goal include?",
+        [
+          "An amount and timeframe",
+          "Only a wish",
+          "A secret password",
+          "A stock tip"
+        ],
+        0
+      ]
+    ]
+  },
+  {
+    "id": "photography",
+    "name": "Photography",
+    "color": "#f7dded",
+    "title": "Find better light anywhere",
+    "detail": "Face your subject toward a window for soft, flattering light.",
+    "takeaway": "Turn off mixed indoor lights and move close to a window.",
+    "challenge": "Take a photo near a window, then turn 90 degrees. How did the shadows change?",
+    "quiz": [
+      [
+        "Where can you find soft natural light indoors?",
+        [
+          "Near a window",
+          "Under a harsh ceiling bulb",
+          "Inside a closet",
+          "Behind the camera only"
+        ],
+        0
+      ],
+      [
+        "What does composition describe?",
+        [
+          "How elements are arranged",
+          "The camera brand",
+          "File size",
+          "Shutter sound"
+        ],
+        0
+      ],
+      [
+        "What is a useful way to improve?",
+        [
+          "Shoot, review, and adjust",
+          "Only buy gear",
+          "Never edit",
+          "Use one angle"
+        ],
+        0
+      ]
+    ]
+  }
+]

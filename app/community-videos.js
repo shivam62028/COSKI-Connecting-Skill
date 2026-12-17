@@ -4,7 +4,7 @@ function feedItems(){
  const mixed=[];
  for(let i=0;i<Math.max(shorts.length,communityVideos.length);i++){
   if(shorts[i])mixed.push(shorts[i]);
-  if(communityVideos[i])mixed.push(communityVideos[i]);
+  if(communityVideos[i]&&!state.blockedCreators?.includes(communityVideos[i].creatorKey))mixed.push(communityVideos[i]);
  }
  return mixed.filter(v=>filter==='All'||(filter==='Shorts'&&v.kind!=='long')||
   (filter==='Tutor lessons'&&v.kind==='long')||(filter==='Community'&&v.url)||
@@ -32,6 +32,7 @@ function shortsPage(){
  <button data-action="next-short">Next</button></div></div>
  <div class="lesson-panel"><div class="card"><span class="eyebrow">${s.url?s.kind==='long'?'TUTOR LESSON':'COMMUNITY SHORT':skill(s.skill).name}</span>
  <h2>${esc(s.title)}</h2><p>By ${esc(s.creator)}</p>
+ ${s.creatorKey?`<button class="text-link" data-block="${esc(s.creatorKey)}">Block creator</button>`:''}
  ${s.url?'':`<button class="create" data-drill="${s.id}">Try it yourself</button><h3>Remember this</h3><div class="takeaway">${esc(s.takeaway)}</div><div class="modal-actions" style="margin-top:20px"><button class="btn ${state.saved.includes(s.id)?'light':'outline'}" data-action="save-short" data-id="${s.id}">${state.saved.includes(s.id)?'Saved ✓':'Save lesson'}</button><button class="btn orange" data-action="complete-short" data-id="${s.id}">${state.completed.includes(s.id)?'Completed ✓':'Mark complete'}</button></div>`}</div>
  <div class="next-list" id="feedQueue">${queueMarkup()}</div></div></div>`;
 }
@@ -48,6 +49,13 @@ function updateFeed(){
 document.addEventListener('click',event=>{
  const el=event.target.closest('button');
  if(!el)return;
+ if(el.dataset.block&&confirm('Hide all videos by this creator?')){
+  state.blockedCreators=[...new Set([...(state.blockedCreators||[]),el.dataset.block])].slice(-250);
+  save();shortIndex=0;render();notify('Creator blocked');return;
+ }
+ if(el.id==='unblockCreators'&&confirm('Unblock all creators?')){
+  state.blockedCreators=[];save();render();return;
+ }
  if(el.hasAttribute('data-create')){
   app.querySelector('video')?.pause();
   openComposer();
@@ -58,7 +66,7 @@ document.addEventListener('click',event=>{
  }
  if(el.id==='loadMoreVideos'||el.hasAttribute('data-retry'))loadCommunityVideos(!videoHasMore);
 });
-function openComposer(){openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Submit a lesson</h2><p>Only educational videos are allowed. No pornography, abuse, scams, illegal promotions or unrelated content. AI checks video frames and speech on a COSKI-managed computer. Flagged or uncertain uploads stay private for human review. Shorts: up to 90 seconds / 30 MB. Tutor videos: up to 20 minutes / 200 MB. Five uploads per day.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><label for="videoFile">MP4 video</label><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`)}
+function openComposer(){openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Submit a lesson</h2><p>Only educational videos are allowed. No pornography, abuse, scams, illegal promotions or unrelated content. AI checks video frames and speech on a COSKI-managed computer. Flagged or uncertain uploads stay private for human review. Shorts: up to 90 seconds / 30 MB. Tutor videos: up to 20 minutes / 200 MB. Five uploads per day.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><label for="videoFile">MP4 video</label><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required><label><input type="checkbox" required style="width:auto"> I have permission to post this video and agree to the <a href="/privacy.html#rules">community rules</a>.</label><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`)}
 function loadCommunityVideos(reset=true){
  if(videoLoading)return pendingFeed;
  pendingFeed=fetchVideoPage(reset);

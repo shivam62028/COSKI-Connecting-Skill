@@ -1,0 +1,10 @@
+<resources>
+    <style name="Coski" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#ffffff</item>
+        <item name="android:navigationBarColor">#14263e</item>
+        <item name="android:colorAccent">#be421c</item>
+        <item name="android:windowBackground">#ffffff</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
