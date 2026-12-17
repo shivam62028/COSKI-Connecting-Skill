@@ -25,6 +25,7 @@ test('report withdraws approval, rejection is terminal',()=>{
  assert.equal(held.status,'review');
  assert.equal(held.review,null);
  assert.equal(decision(held,member,report),null);
+ assert.equal(decision(decision(held,admin,approve),member,report),null);
  const rejected=decision(held,admin,{...report,action:'reject'});
  assert.equal(rejected.status,'rejected');
  assert.equal(decision(rejected,admin,approve),null);

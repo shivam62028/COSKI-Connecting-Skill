@@ -19,8 +19,10 @@ export function decision(video, actor, input) {
   const approved = video.status === 'published' && video.review?.approved === true;
   const waiting = video.status === 'review' || (video.status === 'published' && !approved);
   if (input.action === 'report') {
-    if (!approved || !reasons.includes(input.reason)) return null;
-    return {...video,status:'review',report:{reason:input.reason,at:Date.now()},review:null};
+    if (!actor?.id || !approved || !reasons.includes(input.reason)) return null;
+    const reporters=video.reporters||[];
+    if(reporters.includes(actor.id))return null;
+    return {...video,status:'review',reporters:[...reporters,actor.id],report:{reason:input.reason,at:Date.now()},review:null};
   }
   if (!canReview(actor)) return null;
   const accept = input.action === 'approve';

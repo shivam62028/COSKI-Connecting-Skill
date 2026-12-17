@@ -47,6 +47,7 @@ export async function videoHandler(request,context) {
    }
    if(input.action==='approve'&&input.version!==(v.report?.at||0))return reply(409,{error:'Reload the review queue'});
    const next=decision(v,identity,input);
+   if(!next&&input.action==='report')return reply(409,{error:'Already reported or unavailable.'});
    if(!next||!await updateVideo(v,next))return reply(409,{error:'Decision unavailable. Check the title, creator and review status.'});
    return reply(200,{ok:true});
   }
