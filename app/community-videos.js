@@ -21,30 +21,38 @@ function shortsPage(){
  if(!videoLoading&&!videoFeedError&&Date.now()-fetchedAt>300000)loadCommunityVideos();
  const list=window.currentShortList=feedItems();
  shortIndex=Math.max(0,Math.min(shortIndex,list.length-1));
- const s=list[shortIndex];
- const head=`<div class="page-head"><h1>Skill Videos</h1><div class="create-actions"><button class="create" data-create aria-label="Record a video">+ Record</button><button class="more-create" data-gallery aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div></div>
- <button id="reviewVideos" class="text-link" ${videoPermissions?.reviewer?"":"hidden"}>Review uploads</button><div class="topics">${['All','Shorts','Community','Tutor lessons',...skills.map(x=>x.name)].map(t=>`<button class="chip ${filter===t?'active':''}" data-filter="${t}">${t}</button>`).join('')}</div>`;
- if(!s)return head+`<div class="empty">${videoLoading?'':videoHasMore?'No matches in the videos loaded so far.':'No videos in this category yet.'}${queueMarkup()}</div>`;
- return head+`<div class="shorts-layout"><div class="player-card"><div class="short-stage">
- <video class="short-video" src="${esc(s.url||'./media/'+s.skill+'.mp4')}" autoplay muted playsinline controls preload="metadata" aria-label="${esc(s.title)} video"></video></div>
- <div class="player-actions"><button data-action="prev-short">Previous</button>
- ${s.url?`<button data-report="${esc(s.id)}">Report</button>`:`<button class="primary"  data-share="${s.id}">Share</button>`}
- <button data-action="next-short">Next</button></div></div>
- <div class="lesson-panel"><div class="card"><span class="eyebrow">${s.url?s.kind==='long'?'TUTOR LESSON':'COMMUNITY SHORT':skill(s.skill).name}</span>
- <h2>${esc(s.title)}</h2><p>By ${esc(s.creator)}</p>
- ${s.creatorKey?`<button class="text-link" data-block="${esc(s.creatorKey)}">Block creator</button>`:''}
- ${s.url?'':`<button class="create" data-drill="${s.id}">Try it yourself</button><h3>Remember this</h3><div class="takeaway">${esc(s.takeaway)}</div><div class="modal-actions" style="margin-top:20px"><button class="btn ${state.saved.includes(s.id)?'light':'outline'}" data-action="save-short" data-id="${s.id}">${state.saved.includes(s.id)?'Saved ✓':'Save lesson'}</button><button class="btn orange" data-action="complete-short" data-id="${s.id}">${state.completed.includes(s.id)?'Completed ✓':'Mark complete'}</button></div>`}</div>
- <div class="next-list" id="feedQueue">${queueMarkup()}</div></div></div>`;
+ const head=`<div class="page-head"><h1>Skill Videos</h1><div class="create-actions"><button class="create" data-create aria-label="Record a video">+ Record</button><button class="more-create" data-gallery aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div></div><button id="reviewVideos" class="text-link" ${videoPermissions?.reviewer?"":"hidden"}>Review uploads</button><div class="topics">${['All','Shorts','Community','Tutor lessons',...skills.map(x=>x.name)].map(t=>`<button class="chip ${filter===t?'active':''}" data-filter="${t}">${t}</button>`).join('')}</div>`;
+ if(!list.length)return head+`<div class="empty">${videoLoading?'Loading videos…':'No videos in this category yet.'}</div>`;
+ return head+`<div class="reel-layout"><div class="reel-feed" id="reelFeed" role="region" aria-label="Skill videos. Scroll vertically to watch the next video" tabindex="0">${list.map((s,i)=>`<article class="reel-item" data-reel="${i}" aria-label="${esc(s.title)}"><video class="reel-video" ${i===shortIndex?`src="${esc(s.url||'./media/'+s.skill+'.mp4')}"`:''} data-src="${esc(s.url||'./media/'+s.skill+'.mp4')}" muted playsinline ${s.kind==='long'?'':'loop'} preload="${i===shortIndex?'metadata':'none'}" aria-label="${esc(s.title)} video"></video><div class="reel-gradient"></div><div class="reel-copy"><span>${s.kind==='long'?'TUTOR LESSON':s.url?'COMMUNITY SHORT':skill(s.skill).name.toUpperCase()}</span><h2>${esc(s.title)}</h2><p>By ${esc(s.creator)}</p>${s.url?'':`<p>${esc(s.takeaway)}</p>`}</div><div class="reel-tools"><button type="button" data-reel-play aria-label="Pause or play">${glyph('play')}</button>${s.url?`<button data-report="${esc(s.id)}">Report</button>`:`<button data-action="save-short" data-id="${s.id}" aria-label="Save video">${state.saved.includes(s.id)?'Saved':'Save'}</button><button data-drill="${s.id}">Practice</button><button data-share="${s.id}">Share</button>`}</div><span class="reel-count">${i+1} / ${list.length}</span></article>`).join('')}</div><aside class="reel-side"><h2>Learn by watching</h2><p>Scroll down for the next video. Tap a video to pause or play it.</p><p>Lessons you save appear in My library.</p>${videoHasMore?'<button class="btn" id="loadMoreVideos">Load more videos</button>':''}${videoFeedError?'<button class="text-link" data-retry>Community videos unavailable. Retry</button>':''}</aside></div>`;
+}
+function bindReelFeed(){
+ const feed=document.getElementById('reelFeed');if(!feed)return;
+ const cards=[...feed.querySelectorAll('.reel-item')];
+ const activate=index=>{
+  if(index<0||index>=cards.length)return;
+  shortIndex=index;
+  cards.forEach((card,i)=>{
+   const video=card.querySelector('video');
+   if(Math.abs(i-index)>1){video.pause();video.removeAttribute('src');video.load();return}
+   if(!video.getAttribute('src'))video.src=video.dataset.src;
+   if(i===index){video.play().catch(()=>{});card.classList.add('active')}
+   else{video.pause();card.classList.remove('active')}
+  });
+  if(videoHasMore&&index>=cards.length-2&&!videoLoading)loadCommunityVideos(false);
+ };
+ let settle;
+ feed.addEventListener('scroll',()=>{clearTimeout(settle);settle=setTimeout(()=>activate(Math.round(feed.scrollTop/feed.clientHeight)),100)},{passive:true});
+ feed.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();feed.scrollTo({top:Math.max(0,Math.min(cards.length-1,shortIndex+(e.key==='ArrowDown'?1:-1)))*feed.clientHeight,behavior:'smooth'})});
+ feed.addEventListener('click',e=>{if(e.target.closest('button'))return;const card=e.target.closest('.reel-item');if(!card)return;const video=card.querySelector('video');if(video.paused)video.play().catch(()=>{});else video.pause()});
+ cards.forEach((card,i)=>{card.querySelector('[data-reel-play]').onclick=()=>{const video=card.querySelector('video');video.paused?video.play().catch(()=>{}):video.pause()};card.querySelector('video').onended=()=>{const s=window.currentShortList[i];if(s&&!s.url&&!state.completed.includes(s.id)){state.completed.push(s.id);save()}}});
+ feed.scrollTop=shortIndex*feed.clientHeight;activate(shortIndex);
 }
 function updateFeed(){
  if(page!=='shorts')return;
  const active=window.currentShortList?.[shortIndex];
  const list=feedItems();
- const index=list.findIndex(v=>v.id===active?.id);
- if(index<0){shortIndex=0;render();return}
- window.currentShortList=list;
- shortIndex=index;
- document.getElementById('feedQueue').innerHTML=queueMarkup();
+ shortIndex=Math.max(0,list.findIndex(v=>v.id===active?.id));
+ render();
 }
 document.addEventListener('click',event=>{
  const el=event.target.closest('button');
