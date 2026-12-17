@@ -53,6 +53,8 @@ codeForm.addEventListener('submit', async event => {
 });
 async function startGoogle() {
   if(navigator.userAgent.includes('CoskiAndroid/')){
+    document.querySelector('.auth-header')?.remove();
+    document.querySelector('.auth-symbol')?.remove();
     document.getElementById('googleButton').remove();
     document.querySelector('.auth-separator').remove();
     if(!signup)document.querySelector('.auth-card h2 + p').textContent='Enter your email to receive a one-time code.';
