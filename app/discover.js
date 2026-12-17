@@ -86,6 +86,7 @@ function bindDiscovery(){
    drillId='';save();render();notify('Practice added to your journal');
   }
  }
+ if(page==='shorts'){bindReelFeed();return}
  const video=app.querySelector('video.short-video');
  if(!video)return;
  const id=window.currentShortList[shortIndex].id;
