@@ -1,10 +1,11 @@
+import {authenticateScan,finishScan} from './scan.js';
 import { blockedMetadata, canReview, decision, reasons } from './video-policy.js';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import ffprobe from 'ffprobe-static';
 import { issueSignedToken, presignUrl, head, copy, del } from '@vercel/blob';
-import { reviewQueue, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos } from './auth-core.js';
+import { nextScan, reviewQueue, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos } from './auth-core.js';
 const reply=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
 async function signed(pathname,operation,minutes=60,maxSize) {
  const validUntil=Date.now()+minutes*60000;
@@ -24,17 +25,31 @@ export async function videoHandler(request,context) {
    return reply(200,{videos:await Promise.all(resources.slice(0,20).map(async v=>({id:v.id,title:v.title,kind:v.kind,creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')}))),hasMore:resources.length>20,page});
   }
   if(request.method!=='POST') return reply(405,{error:'Method not allowed'});
+  const input=await request.json();
+  if(input?.action==='scanner'){
+   const job=authenticateScan(input);
+   if(!job)return reply(403,{error:'Unauthorized scanner'});
+   if(job.action==='next'){
+    const v=await nextScan();
+    return reply(200,{item:v?{id:v.id,blob:v.blob,url:await signed(v.blob,'get',10),duration:v.duration,size:v.size}:null});
+   }
+   if(job.action!=='finish'||!/^video:[a-f0-9-]{36}$/.test(job.id))return reply(400,{error:'Invalid job'});
+   const {resource:v}=await db.item(job.id).read();
+   const after=finishScan(v,job);
+   if(!after||!await updateVideo(v,after))return reply(409,{error:'Job changed'});
+   return reply(200,{status:after.status});
+  }
   if(!originAllowed(request)) return reply(403,{error:'Invalid origin'});
   const identity=await readSession(request);
   if(!identity) return reply(401,{error:'Sign in to post a video'});
 
 
-  const input=await request.json();
+
   const reviewer=canReview(identity);
   if(input.action==='permissions')return reply(200,{reviewer,reasons});
   if(['queue','approve','reject','preview'].includes(input.action)&&!reviewer)return reply(403,{error:'Reviewer access required'});
   if(input.action==='queue'){
-   const videos=(await reviewQueue()).map(v=>({id:v.id,title:v.title,creator:v.creator,kind:v.kind,duration:v.duration,report:v.report?.reason,version:v.report?.at||0}));
+   const videos=(await reviewQueue()).map(v=>({id:v.id,title:v.title,creator:v.creator,kind:v.kind,duration:v.duration,scan:v.scan?.reason,report:v.report?.reason,version:v.report?.at||0}));
    return reply(200,{videos});
   }
   if(['approve','reject','preview','report'].includes(input.action)){
@@ -83,11 +98,11 @@ export async function videoHandler(request,context) {
 
    return reply(400,{error:v.kind==='short'?'Shorts must be videos of 90 seconds or less':'Long videos must be 20 minutes or less'});
   }
-  const queued={...v,blob:snapshot,status:'review',duration};
+  const queued={...v,blob:snapshot,status:'scanning',duration};
   if(!await updateVideo(v,queued))return reply(409,{error:'Already submitted'});
   retained=true;
   await del(v.blob).catch(()=>{});
-  return reply(202,{ok:true,status:'review'});
+  return reply(202,{ok:true,status:'scanning'});
   } finally {
    if(!retained)await del(snapshot).catch(()=>{});
   }

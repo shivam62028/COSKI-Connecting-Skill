@@ -33,6 +33,12 @@ export async function listPublishedVideos(offset=0,limit=20) {
     ORDER BY (doc->>'createdAt')::bigint DESC,id DESC LIMIT $1 OFFSET $2`,[limit,offset]);
   return rows.map(row=>row.doc);
 }
+export async function nextScan(){
+  const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
+    AND doc->>'type'='video' AND doc->>'status'='scanning'
+    ORDER BY (doc->>'createdAt')::bigint,id LIMIT 1`);
+  return rows[0]?.doc;
+}
 export async function reviewQueue() {
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
     AND doc->>'type'='video' AND doc->>'status' IN ('review','published') AND NOT ${approvedVideo}

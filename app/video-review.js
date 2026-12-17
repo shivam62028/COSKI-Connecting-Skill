@@ -27,6 +27,7 @@ async function showQueue(){
  openModal(reviewHeader('Video review')+`<div id="reviewList">${videos.map((v,i)=>`
  <article data-index="${i}"><strong>${esc(v.title)}</strong>
  <p>${esc(v.creator)} · ${Math.ceil(v.duration)}s</p>
+ ${v.scan&&v.scan!=='Clear'?`<p>Scanner: ${esc(v.scan)}</p>`:''}
  ${v.report?`<p>Reported for ${esc(v.report)}</p>`:''}
  <button class="btn outline" data-preview>Review</button>
  <form>${reasonMenu()}<button class="btn" type="submit">Reject</button></form></article>`).join('')||'No videos awaiting approval.'}</div>`);
