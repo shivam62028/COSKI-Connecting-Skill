@@ -104,9 +104,21 @@ async function showMyVideos(){
  if(new URLSearchParams(location.search).get('demo')==='1')return notify('Sign in to see your uploads.');
  try{
   const videos=await getMyVideos();
-  const labels={pending:'Upload incomplete',scanning:'AI screening',review:'Needs human review',published:'Live in Skill Videos',rejected:'Not approved'};
-  openModal(`<div class="modal-header"><h2>My uploads</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><p>Only approved learning videos appear in the reel feed. Videos needing human review stay private.</p><div class="upload-list">${videos.map(v=>`<article><strong>${esc(v.title)}</strong><span>${labels[v.status]||'Processing'}</span>${v.reason&&v.reason!=='Clear'?'<small>'+esc(v.reason)+'</small>':''}</article>`).join('')||'<p>No uploads yet.</p>'}</div><button class="btn light" id="refreshMyVideos">Refresh status</button>${videoPermissions?.reviewer?'<button class="btn light" id="openReviewQueue">Review held videos</button>':''}`);
+  openModal(`<div class="modal-header"><h2>My uploads</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><p>Uploads appear here as soon as they arrive. Videos needing human review stay private until approved.</p><div class="upload-list" id="myUploadList"></div><p class="mini-note">Statuses refresh automatically while this window is open.</p><button class="btn light" id="refreshMyVideos">Refresh status</button>${videoPermissions?.reviewer?'<button class="btn light" id="openReviewQueue">Review videos</button>':''}`);
+  const list=document.querySelector('#myUploadList');
+  renderMyVideoList(list,videos);
+  refreshMyVideoList(list);
  }catch(error){notify(error.message)}
+}
+function renderMyVideoList(list,videos){
+ const labels={pending:'Upload incomplete',review:'Needs human review',published:'Live in Skill Videos',rejected:'Not approved'};
+ list.innerHTML=videos.map(v=>`<article><strong>${esc(v.title)}</strong><span>${v.status==='scanning'?(v.scanStartedAt?'Automatic checks running':'Waiting for automatic checks'):(labels[v.status]||'Processing')}</span>${v.reason&&v.reason!=='Clear'?'<small>'+esc(v.reason)+'</small>':''}</article>`).join('')||'<p>No uploads yet.</p>';
+}
+async function refreshMyVideoList(list){
+ await new Promise(resolve=>setTimeout(resolve,5000));
+ if(!list.isConnected)return;
+ try{renderMyVideoList(list,await getMyVideos())}catch{list.insertAdjacentHTML('beforeend','<p>Could not refresh. Tap Refresh status.</p>');return}
+ if(list.isConnected)refreshMyVideoList(list);
 }
 async function getMyVideos(){
  const response=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'my-videos'})});

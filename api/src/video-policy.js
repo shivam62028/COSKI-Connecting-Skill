@@ -17,7 +17,7 @@ export const reasons = ['Sexual content','Child safety','Non-consensual or priva
 
 export function decision(video, actor, input) {
   const approved = video.status === 'published' && video.review?.approved === true;
-  const waiting = video.status === 'review' || (video.status === 'published' && !approved);
+  const waiting = ['scanning','review'].includes(video.status) || (video.status === 'published' && !approved);
   if (input.action === 'report') {
     if (!actor?.id || !approved || !reasons.includes(input.reason)) return null;
     const reporters=video.reporters||[];

@@ -59,13 +59,13 @@ export async function videoHandler(request,context) {
    const videos=(await listOwnedVideos(identity.id)).map(v=>({
     id:v.id,title:v.title,kind:v.kind,status:v.status,
     reason:v.scan?.reason||v.report?.reason||'',
-    createdAt:v.createdAt
+    createdAt:v.createdAt,queuedAt:v.queuedAt,scanStartedAt:v.scanStartedAt
    }));
    return reply(200,{videos});
   }
   if(['queue','approve','reject','preview'].includes(input.action)&&!reviewer)return reply(403,{error:'Reviewer access required'});
   if(input.action==='queue'){
-   const videos=(await reviewQueue()).map(v=>({id:v.id,title:v.title,creator:v.creator,kind:v.kind,duration:v.duration,scan:v.scan?.reason,report:v.report?.reason,version:v.report?.at||0}));
+   const videos=(await reviewQueue()).map(v=>({id:v.id,title:v.title,creator:v.creator,kind:v.kind,status:v.status,duration:v.duration,scan:v.scan?.reason,report:v.report?.reason,version:v.report?.at||0}));
    return reply(200,{videos});
   }
   if(['approve','reject','preview','report'].includes(input.action)){
@@ -73,7 +73,7 @@ export async function videoHandler(request,context) {
    const {resource:v}=await db.item(input.id).read();
    if(v.type!=='video')return reply(404,{error:'Unavailable'});
    if(input.action==='preview'){
-    if(!['review','published'].includes(v.status))return reply(409,{error:'Unavailable'});
+    if(!['scanning','review','published'].includes(v.status))return reply(409,{error:'Unavailable'});
     return reply(200,{url:await signed(v.blob,'get',25)});
    }
    if(input.action==='approve'&&input.version!==(v.report?.at||0))return reply(409,{error:'Reload the review queue'});

@@ -11,4 +11,6 @@ The private Ed25519 seed in worker.key is hex encoded and protected with Windows
 
 Only new submissions enter scanning. Previous review decisions, legacy uploads and reports stay under manual control. The server compares the signed result against the private snapshot and requires a complete low-risk verdict. A missing worker leaves uploads private. Scan failures go to review. Reports override automatic approval.
 
+The reviewer account (`coski2025@gmail.com`) can open **Skill Videos → Review uploads** to preview and decide on videos while automatic checks are running or after a video is held for review. **My uploads** refreshes status every five seconds while open and shows whether a video is queued, being analyzed, live, or needs review. A reviewer decision prevents a later scanner result from replacing it.
+
 The model samples two frames per second. Speech recognition supports English and Hindi for automatic clearance. The transcript is checked for selected restricted phrases and learning cues. Scores and thresholds are heuristics. Test on representative content before scaling. This cannot reliably detect brief inserts, non-verbal audio, exploitation, all illegal content or copyright violations. Continue monitoring reports. Temporary media is removed at normal job exit. Inspect scan-* directories after a forced shutdown.

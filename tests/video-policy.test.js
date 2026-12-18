@@ -14,6 +14,7 @@ test('only an authenticated reviewer can approve a submitted upload',()=>{
  for(const actor of [null,member])assert.equal(decision(video,actor,approve),null);
  assert.equal(decision(video,admin,{action:'approve'}),null);
  for(const status of ['pending','rejected'])assert.equal(decision({...video,status},admin,approve),null);
+ assert.equal(decision({...video,status:'scanning'},admin,approve).status,'published');
  assert.equal(decision({...video,title:'porn'},admin,approve),null);
  assert.equal(decision({...video,status:'published'},admin,approve).review.approved,true);
 });

@@ -26,7 +26,7 @@ async function showQueue(){
  const {videos}=await moderation('queue');
  openModal(reviewHeader('Video review')+`<div id="reviewList">${videos.map((v,i)=>`
  <article data-index="${i}"><strong>${esc(v.title)}</strong>
- <p>${esc(v.creator)} · ${Math.ceil(v.duration)}s</p>
+ <p>${esc(v.creator)} · ${Math.ceil(v.duration)}s · ${v.status==='scanning'?'Screening in progress':'Needs review'}</p>
  ${v.scan&&v.scan!=='Clear'?`<p>Scanner: ${esc(v.scan)}</p>`:''}
  ${v.report?`<p>Reported for ${esc(v.report)}</p>`:''}
  <button class="btn outline" data-preview>Review</button>

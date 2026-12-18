@@ -37,7 +37,10 @@ export async function nextScan(){
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
     AND doc->>'type'='video' AND doc->>'status'='scanning'
     ORDER BY (doc->>'createdAt')::bigint,id LIMIT 1`);
-  return rows[0]?.doc;
+  const video=rows[0]?.doc;
+  if(!video||video.scanStartedAt)return video;
+  const started={...video,scanStartedAt:Date.now()};
+  return await updateVideo(video,started)?started:video;
 }
 export async function listOwnedVideos(owner) {
   await expireStaleScans();
@@ -49,7 +52,7 @@ export async function listOwnedVideos(owner) {
 export async function reviewQueue() {
   await expireStaleScans();
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
-    AND doc->>'type'='video' AND doc->>'status' IN ('review','published') AND NOT ${approvedVideo}
+    AND doc->>'type'='video' AND doc->>'status' IN ('scanning','review','published') AND NOT ${approvedVideo}
     ORDER BY (doc->'report' IS NOT NULL) DESC,(doc->>'createdAt')::bigint,id LIMIT 20`);
   return rows.map(row=>row.doc);
 }
