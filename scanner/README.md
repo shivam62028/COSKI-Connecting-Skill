@@ -1,6 +1,6 @@
 # COSKI local moderation
 
-The scanner runs under the current Windows user. On the COSKI launch PC, a shortcut in the current user's Startup folder starts it at sign-in. The worker checks every 30 seconds when idle and after 3 seconds when busy. Review status.txt for the latest connection state. The PC must remain on and signed in for automatic scanning. If it is unavailable for an hour, the site moves a waiting upload to human review. Stop the running worker before updating its files.
+The scanner runs under the current Windows user. On the COSKI launch PC, a shortcut in the current user's Startup folder starts it at sign-in. The worker checks every 5 seconds when idle and after 1 second when busy. A transient network failure retries after 5 seconds. Review status.txt for the latest connection state and screening result. The PC must remain on and signed in for automatic scanning. If it is unavailable for an hour, the site moves a waiting upload to human review. Stop the running worker before updating its files. Screening duration also depends on video length and CPU speed; it cannot be guaranteed to finish within seconds.
 
 This installation uses Python 3.13, av 19.1.0, numpy 2.5.5, pillow 13.0.0, onnxruntime 1.32.0, faster-whisper 1.2.1 and cryptography 51.0.1. Keep the local runtime patched. Copy the three scripts into the venv root alongside these model files from Hugging Face:
 

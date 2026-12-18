@@ -45,7 +45,7 @@ export async function videoHandler(request,context) {
    const {resource:v}=await db.item(job.id).read();
    const after=finishScan(v,job);
    if(!after||!await updateVideo(v,after))return reply(409,{error:'Job changed'});
-   return reply(200,{status:after.status});
+   return reply(200,{status:after.status,reason:after.scan.reason});
   }
   if(!originAllowed(request)) return reply(403,{error:'Invalid origin'});
   const identity=await readSession(request);

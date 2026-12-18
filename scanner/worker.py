@@ -1,5 +1,5 @@
 """COSKI private scan runner. Polls only production. No media or speech in logs."""
-import os, sys, time, json, subprocess, tempfile, urllib.request, urllib.parse, msvcrt
+import os, sys, time, json, subprocess, tempfile, urllib.request, urllib.parse, urllib.error, msvcrt
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -13,7 +13,7 @@ def api(action,**args):
     payload=json.dumps(dict(action=action,time=int(time.time()*1000),**args))
     body=dict(action='scanner',payload=payload,signature=key.sign(payload.encode()).hex())
     request=urllib.request.Request(endpoint,json.dumps(body).encode(),{'Content-Type':'application/json'})
-    with urllib.request.urlopen(request,timeout=45) as response:
+    with urllib.request.urlopen(request,timeout=12 if action=='next' else 20) as response:
         return json.load(response)
 
 def scan(item):
@@ -37,22 +37,33 @@ def scan(item):
 def status(message):
     (root/'status.txt').write_text(time.strftime('%Y-%m-%d %H:%M:%S ')+message)
 
+download_failures={}
 while True:
     try:
         item=api('next')['item']
         if not item:
             status('Connected. Waiting for uploads.')
-            time.sleep(30)
+            time.sleep(5)
             continue
         status('Scanning upload')
+        started=time.monotonic()
         try:
             result=scan(item)
+        except (TimeoutError, urllib.error.URLError, ConnectionError):
+            failures=download_failures.get(item['id'],0)+1
+            download_failures[item['id']]=failures
+            if failures<3:
+                status(f'Download interrupted. Retrying ({failures}/3).')
+                time.sleep(5)
+                continue
+            result={'result':'Scan failed'}
         except Exception:
             result={'result':'Scan failed'}
         response=api('finish',id=item['id'],blob=item['blob'],**result)
-        status(response['status'])
-        time.sleep(3)
+        download_failures.pop(item['id'],None)
+        status(f"{response['status']} ({response.get('reason',result.get('result','unknown'))}) in {time.monotonic()-started:.1f}s")
+        time.sleep(1)
     except Exception as error:
         status('Retrying: '+type(error).__name__+' '+str(getattr(error,'code','')))
-        time.sleep(300)
+        time.sleep(5)
 

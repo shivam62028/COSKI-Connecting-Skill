@@ -115,25 +115,26 @@ async function getMyVideos(){
  return data.videos;
 }
 async function watchUpload(id,status){
- for(let attempt=0;attempt<20&&status.isConnected;attempt++){
-  await new Promise(resolve=>setTimeout(resolve,15000));
+ for(let attempt=0;attempt<33&&status.isConnected;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,attempt<15?2000:5000));
   if(!status.isConnected)break;
+  if(document.hidden)continue;
   try{
    const video=(await getMyVideos()).find(item=>item.id===id);
    if(!video)continue;
-   if(video.status==='scanning')continue;
+   if(video.status==='scanning'||video.status==='pending')continue;
    if(video.status==='published'){
-    status.textContent='Your video is live in Skill Videos.';
+    status.textContent='Your video is live in Skill Videos. Other members can watch it now.';
     loadCommunityVideos();
    }else if(video.status==='review'){
-    status.textContent=`Your video needs human review${video.reason?` (${video.reason})`:''}. It is private until approved.`;
+    status.textContent=`Your video needs human review${video.reason?` (${video.reason})`:''}. It stays private until approved.`;
    }else if(video.status==='rejected'){
     status.textContent='This video was not approved for Skill Videos.';
    }
    return;
   }catch{status.textContent='Could not refresh status. Open My uploads to check it.';return;}
  }
- if(status.isConnected)status.textContent='Still screening. Open My uploads later for the result.';
+ if(status.isConnected)status.textContent='Still screening. You can leave this page and check My uploads later.';
 }
 document.addEventListener('click',e=>{if(e.target.closest('#refreshMyVideos'))showMyVideos();if(e.target.closest('#openReviewQueue'))showQueue()});
 function openComposer(source='camera'){

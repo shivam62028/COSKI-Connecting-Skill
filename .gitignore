@@ -7,3 +7,4 @@ work/
 .env*
 
 android/build/
+__pycache__/
