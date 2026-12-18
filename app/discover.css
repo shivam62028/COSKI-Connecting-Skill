@@ -160,3 +160,43 @@ main{padding-bottom:100px!important}
 #reviewList select,#reportVideo select{max-width:100%;border:1px solid #ccd6e0;border-radius:10px;padding:10px}
 #reviewList label{display:block;margin-bottom:10px}
 #reviewVideos[hidden]{display:none}
+
+.comments-list{max-height:45dvh;overflow:auto;display:grid;gap:12px;margin-bottom:16px}
+.comments-list article{padding:10px 0;border-bottom:1px solid #e2e8f0}
+.comments-list article p{margin-top:5px}
+#commentForm textarea,#connectForm input{width:100%;min-height:44px;border:1px solid #dce5ec;border-radius:10px;padding:12px;margin:8px 0 12px}
+#commentForm textarea{min-height:85px;resize:vertical}
+.connection-list{display:grid;gap:9px;margin:14px 0;max-height:35dvh;overflow:auto}
+.connection-list article{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0}
+.connection-list article span{margin-left:auto;color:#64748b;font-size:12px}
+.connection-list article .btn{width:auto;padding:7px 11px}
+
+@media(max-width:850px){
+ body.reels-active{background:#080f1c;overflow:hidden}
+ body.reels-active .topbar,body.reels-active .demo-banner{display:none}
+ body.reels-active #app{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;margin:0;padding:0!important;background:#080f1c;overflow:hidden}
+ body.reels-active .reel-layout{display:block;width:100%;height:100%}
+ body.reels-active .reel-feed{width:100%;height:100dvh;min-height:0;max-height:none;border-radius:0;scrollbar-width:none;touch-action:pan-y}
+ body.reels-active .reel-item{height:100dvh;min-height:100dvh}
+ body.reels-active .reel-video{object-fit:cover}
+ body.reels-active .page-head{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;margin:0;align-items:center;pointer-events:none}
+ body.reels-active .page-head h1{color:white;font-size:20px;letter-spacing:-.03em;text-shadow:0 2px 8px #0008}
+ body.reels-active .page-head .create-actions{pointer-events:auto}
+ body.reels-active .page-head .create{display:none}
+ body.reels-active .page-head .more-create{width:38px;height:38px;border:1px solid #fff6;background:#13233c99;color:white}
+ body.reels-active .topics{position:absolute;z-index:3;top:calc(58px + env(safe-area-inset-top));left:0;right:0;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 15px;gap:7px}
+ body.reels-active .topics .chip{flex:none;background:#17283fc9;border:1px solid #fff4;color:white;padding:7px 12px}
+ body.reels-active .topics .chip.active{background:#ff885e;color:#102037;border-color:#ff885e}
+ body.reels-active .video-tools{position:absolute;z-index:3;top:calc(105px + env(safe-area-inset-top));left:16px;gap:12px}
+ body.reels-active .video-tools .text-link{color:white;background:#14243ab8;border-radius:7px;padding:6px 9px;font-size:11px}
+ body.reels-active .reel-copy{bottom:calc(92px + env(safe-area-inset-bottom));left:16px;right:92px}
+ body.reels-active .reel-tools{bottom:calc(92px + env(safe-area-inset-bottom));right:10px;gap:8px}
+ body.reels-active .reel-tools button{width:62px;min-height:48px;background:#0e1b2c99;border:0;border-radius:13px;font-size:19px;line-height:1}
+ body.reels-active .reel-tools button small{display:block;font-size:10px;margin-top:4px;line-height:1.15}
+ body.reels-active .reel-tools button[aria-pressed=true]{color:#ff885e}
+ body.reels-active .reel-count{top:calc(108px + env(safe-area-inset-top));right:13px}
+ body.reels-active .dock{background:linear-gradient(transparent,#07111fdb 55%);border:0;padding-top:20px}
+ body.reels-active .dock button{color:white;text-shadow:0 1px 5px #000a}
+ body.reels-active .dock button.active{color:#ffac8e}
+ body.reels-active #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+}

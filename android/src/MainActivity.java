@@ -77,6 +77,15 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUserAgentString(settings.getUserAgentString()+" CoskiAndroid/1");
+        web.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void setReelMode(boolean reels){
+                runOnUiThread(()->{
+                    if(!mode.equals("online")||web.getUrl()==null||!trusted(Uri.parse(web.getUrl())))return;
+                    header.setVisibility(reels?View.GONE:View.VISIBLE);
+                    getWindow().getDecorView().setSystemUiVisibility(reels?(5894|1024|512):0);
+                });
+            }
+        },"CoskiApp");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
@@ -90,7 +99,7 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){
                 if(r.isForMainFrame()){failed=true;if(mode.equals("online"))library();}
             }
-            public void onPageFinished(WebView w,String url){CookieManager.getInstance().flush();}
+            public void onPageFinished(WebView w,String url){CookieManager.getInstance().flush();if(mode.equals("online")&&trusted(Uri.parse(url)))w.evaluateJavascript("window.CoskiApp?.setReelMode(document.body.classList.contains('reels-active'))",null);}
         });
         web.setWebChromeClient(new WebChromeClient(){
             public void onShowCustomView(View view,CustomViewCallback callback){
@@ -147,7 +156,7 @@ public class MainActivity extends Activity {
     void screen(String name){
         exitFullscreen();
         if(video!=null){video.stopPlayback();video=null;}
-        mode=name;header.removeAllViews();content.removeAllViews();bar.setVisibility(View.INVISIBLE);
+        mode=name;header.setVisibility(View.VISIBLE);getWindow().getDecorView().setSystemUiVisibility(0);header.removeAllViews();content.removeAllViews();bar.setVisibility(View.INVISIBLE);
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.wordmark);logo.setContentDescription("COSKI");
         header.addView(logo,dp(92),dp(26));
         header.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));

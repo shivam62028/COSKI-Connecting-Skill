@@ -68,9 +68,12 @@ function practicePage(){
  <h2>My journal</h2><p>Only you can see your last 28 entries.</p>
  ${journal().map((e,i)=>`<article class="card entry"><button aria-label="Delete entry" data-remove="${i}">${glyph('trash-2')}</button><small>${esc(e.day)} · ${esc(byId(e.lesson)?.title)}</small><p>${esc(e.note)}</p><button class="text-link" data-drill="${esc(e.lesson)}">Try again</button></article>`).reverse().join('')}`
 }
-function openSharedLesson(){
- const lesson=new URLSearchParams(location.search).get('lesson');
- if(byId(lesson)&&app.querySelector('.feature-row')){page='shorts';shortIndex=feedItems().indexOf(byId(lesson));render()}
+async function openSharedLesson(){
+ const params=new URLSearchParams(location.search),id=params.get('video')||params.get('lesson');
+ if(!id)return;
+ if(params.has('video'))await loadCommunityVideos();
+ const index=feedItems().findIndex(item=>item.id===id);
+ if(index>=0){page='shorts';shortIndex=index;render()}
 }
 function bindDiscovery(){
  document.querySelectorAll('.own').forEach(el=>el.textContent=state.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'ME');

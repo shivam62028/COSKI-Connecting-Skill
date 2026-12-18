@@ -20,6 +20,10 @@
       "destination": "/api/vercel?route=verification"
     },
     {
+      "source": "/api/social",
+      "destination": "/api/vercel?route=social"
+    },
+    {
       "source": "/api/videos",
       "destination": "/api/vercel?route=videos"
     }
