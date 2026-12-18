@@ -39,6 +39,12 @@ export async function nextScan(){
     ORDER BY (doc->>'createdAt')::bigint,id LIMIT 1`);
   return rows[0]?.doc;
 }
+export async function listOwnedVideos(owner) {
+  const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
+    AND doc->>'type'='video' AND doc->>'owner'=$1
+    ORDER BY (doc->>'createdAt')::bigint DESC LIMIT 25`,[owner]);
+  return rows.map(row=>row.doc);
+}
 export async function reviewQueue() {
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
     AND doc->>'type'='video' AND doc->>'status' IN ('review','published') AND NOT ${approvedVideo}

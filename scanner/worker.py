@@ -42,7 +42,7 @@ while True:
         item=api('next')['item']
         if not item:
             status('Connected. Waiting for uploads.')
-            time.sleep(900)
+            time.sleep(30)
             continue
         status('Scanning upload')
         try:

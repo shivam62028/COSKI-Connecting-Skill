@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import ffprobe from 'ffprobe-static';
 import { issueSignedToken, presignUrl, head, copy, del } from '@vercel/blob';
-import { nextScan, reviewQueue, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos } from './auth-core.js';
+import { nextScan, reviewQueue, listOwnedVideos, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos } from './auth-core.js';
 const reply=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
 async function signed(pathname,operation,minutes=60,maxSize) {
  const validUntil=Date.now()+minutes*60000;
@@ -33,6 +33,10 @@ export async function videoHandler(request,context) {
     const v=await nextScan();
     return reply(200,{item:v?{id:v.id,blob:v.blob,url:await signed(v.blob,'get',10),duration:v.duration,size:v.size}:null});
    }
+   if(job.action==='inspect'){
+    const pending=await nextScan(), held=await reviewQueue();
+    return reply(200,{scanning:Boolean(pending),reviewReasons:held.map(v=>v.scan?.reason||v.report?.reason||'Legacy review')});
+   }
    if(job.action!=='finish'||!/^video:[a-f0-9-]{36}$/.test(job.id))return reply(400,{error:'Invalid job'});
    const {resource:v}=await db.item(job.id).read();
    const after=finishScan(v,job);
@@ -47,6 +51,14 @@ export async function videoHandler(request,context) {
 
   const reviewer=canReview(identity);
   if(input.action==='permissions')return reply(200,{reviewer,reasons});
+  if(input.action==='my-videos'){
+   const videos=(await listOwnedVideos(identity.id)).map(v=>({
+    id:v.id,title:v.title,kind:v.kind,status:v.status,
+    reason:v.scan?.reason||v.report?.reason||'',
+    createdAt:v.createdAt
+   }));
+   return reply(200,{videos});
+  }
   if(['queue','approve','reject','preview'].includes(input.action)&&!reviewer)return reply(403,{error:'Reviewer access required'});
   if(input.action==='queue'){
    const videos=(await reviewQueue()).map(v=>({id:v.id,title:v.title,creator:v.creator,kind:v.kind,duration:v.duration,scan:v.scan?.reason,report:v.report?.reason,version:v.report?.at||0}));
