@@ -35,7 +35,11 @@ export async function videoHandler(request,context) {
    }
    if(job.action==='inspect'){
     const pending=await nextScan(), held=await reviewQueue();
-    return reply(200,{scanning:Boolean(pending),reviewReasons:held.map(v=>v.scan?.reason||v.report?.reason||'Legacy review')});
+    return reply(200,{scanning:Boolean(pending),reviewItems:await Promise.all(held.map(async v=>({
+     id:v.id,title:v.title,kind:v.kind,duration:v.duration,
+     reason:v.scan?.reason||v.report?.reason||'Legacy review',
+     url:await signed(v.blob,'get',10)
+    })))});
    }
    if(job.action!=='finish'||!/^video:[a-f0-9-]{36}$/.test(job.id))return reply(400,{error:'Invalid job'});
    const {resource:v}=await db.item(job.id).read();
