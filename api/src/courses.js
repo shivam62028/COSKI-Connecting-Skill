@@ -1,9 +1,10 @@
 import { listCourses } from './auth-core.js';
+import { blockedMetadata } from './video-policy.js';
 
 export async function courseHandler(_request, context) {
     try {
       const resources = await listCourses();
-      const courses = resources.flatMap(profile => (profile.courses || []).map(course => ({
+      const courses = resources.flatMap(profile => (profile.courses || []).filter(course=>!blockedMetadata([course.title,course.description,profile.name].join(' '))).map(course => ({
         ...course,
         tutorId: profile.id,
         tutorName: profile.name,

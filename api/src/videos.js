@@ -5,8 +5,10 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import ffprobe from 'ffprobe-static';
 import { issueSignedToken, presignUrl, head, copy, del } from '@vercel/blob';
-import { nextScan, reviewQueue, listOwnedVideos, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos } from './auth-core.js';
+import { nextScan, reviewQueue, listOwnedVideos, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos, database } from './auth-core.js';
 const reply=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
+const skillChoices=new Set(['chess','design','coding','speaking','finance','photography','other']);
+const publicVideo=async v=>({id:v.id,creatorKey:createHmac('sha256',process.env.AUTH_SECRET).update(v.owner).digest('hex').slice(0,40),title:v.title,kind:v.kind,skill:skillChoices.has(v.skill)?v.skill:'other',creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')});
 async function signed(pathname,operation,minutes=60,maxSize) {
  const validUntil=Date.now()+minutes*60000;
  const constraints=operation==='put'?{allowedContentTypes:['video/mp4'],maximumSizeInBytes:maxSize}:{};
@@ -18,11 +20,17 @@ export async function videoHandler(request,context) {
  try {
   const db=profileStore();
   if(request.method==='GET') {
+   const requested=new URL(request.url).searchParams.get('video');
+   if(requested){
+    if(!/^video:[a-f0-9-]{36}$/.test(requested))return reply(400,{error:'Invalid video'});
+    const rows=await database()("SELECT doc FROM coski_documents WHERE kind='profiles' AND id=$1 AND doc->>'type'='video' AND doc->>'status'='published' AND doc->'review'->>'approved'='true'",[requested]);
+    return rows.length?reply(200,{video:await publicVideo(rows[0].doc)}):reply(404,{error:'Video unavailable'});
+   }
    const rawPage=new URL(request.url).searchParams.get('page')||'1';
    const page=Number(rawPage);
    if(!Number.isSafeInteger(page)||page<1||page>10000) return reply(400,{error:'Invalid page'});
    const resources=await listPublishedVideos((page-1)*20,21);
-   return reply(200,{videos:await Promise.all(resources.slice(0,20).map(async v=>({id:v.id,creatorKey:createHmac("sha256",process.env.AUTH_SECRET).update(v.owner).digest("hex").slice(0,40),title:v.title,kind:v.kind,creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')}))),hasMore:resources.length>20,page});
+   return reply(200,{videos:await Promise.all(resources.slice(0,20).map(publicVideo)),hasMore:resources.length>20,page});
   }
   if(request.method!=='POST') return reply(405,{error:'Method not allowed'});
   const input=await request.json();
@@ -85,7 +93,8 @@ export async function videoHandler(request,context) {
    if(!title||title.length>100||!Number.isInteger(input.size)||input.size<1||input.size>limit) return reply(400,{error:'Enter a title and choose a video within the size limit'});
    if(await countRecentVideos(identity.id,Date.now()-86400000)>=5) return reply(429,{error:'You can upload up to five videos per day'});
    const id='video:'+randomUUID(),blob='uploads/'+id.slice(6)+'.mp4';
-   await db.items.create({id,type:'video',owner:identity.id,creator:profile?.name||'COSKI member',title,kind:input.kind,size:input.size,blob,status:'pending',createdAt:Date.now()});
+   const videoSkill=skillChoices.has(input.skill)?input.skill:'other';
+   await db.items.create({id,type:'video',owner:identity.id,creator:profile?.name||'COSKI member',title,kind:input.kind,skill:videoSkill,size:input.size,blob,status:'pending',createdAt:Date.now()});
    return reply(200,{id,uploadUrl:await signed(blob,'put',15,limit)});
   }
   if(input.action!=='publish'||typeof input.id!=='string'||!input.id.startsWith('video:')) return reply(400,{error:'Invalid request'});

@@ -16,12 +16,12 @@
       "destination": "/api/vercel?route=courses"
     },
     {
-      "source": "/api/verification",
-      "destination": "/api/vercel?route=verification"
-    },
-    {
       "source": "/api/social",
       "destination": "/api/vercel?route=social"
+    },
+    {
+      "source": "/api/tutors",
+      "destination": "/api/vercel?route=tutors"
     },
     {
       "source": "/api/videos",

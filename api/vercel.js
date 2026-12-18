@@ -2,10 +2,10 @@ import { videoHandler } from './src/videos.js';
 import { authHandler } from './src/auth.js';
 import { handler as profileHandler } from './src/profile.js';
 import { courseHandler } from './src/courses.js';
-import { verificationHandler } from './src/verification.js';
 import { socialHandler } from './src/social.js';
+import { tutorHandler } from './src/tutors.js';
 
-const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, verification: verificationHandler, social: socialHandler};
+const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, social: socialHandler, tutors: tutorHandler};
 
 export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);

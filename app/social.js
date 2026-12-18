@@ -36,7 +36,7 @@ async function openConnections(id){
  });
  document.getElementById('manageConnections').onclick=()=>openNetworkDialog();
  document.getElementById('shareOutside').onclick=async()=>{
-  const url=new URL('portal.html',location.href);url.searchParams.set(id.startsWith('video:')?'video':'lesson',id);
+  const url=new URL('portal.html',location.href);url.searchParams.set('video',id);
   try{if(navigator.share)await navigator.share({title:'Watch this skill video on COSKI',url:url.href});else{await navigator.clipboard.writeText(url.href);notify('Video link copied')}}catch{}
  };
 }
@@ -50,7 +50,7 @@ async function openNetworkDialog(){
  }).join('')+'</div><h3>Videos shared with me</h3><div class="connection-list">'+data.shares.map(x=>'<button class="btn light" data-open-shared="'+esc(x.video)+'">'+esc(x.fromName)+' shared '+esc(x.title)+'</button>').join('')+'</div>');
  document.getElementById('connectForm').onsubmit=async e=>{e.preventDefault();try{await socialRequest('connect',{email:e.target.elements.email.value});await openNetworkDialog();notify('Connection request sent')}catch(error){notify(error.message)}};
  document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{try{await socialRequest('accept',{id:b.dataset.accept});await openNetworkDialog()}catch(error){notify(error.message)}});
- document.querySelectorAll('[data-open-shared]').forEach(b=>b.onclick=()=>{const id=b.dataset.openShared;closeModal();go('shorts');const index=feedItems().findIndex(x=>x.id===id);if(index>=0){shortIndex=index;render()}else notify('Reload videos to find this lesson')});
+ document.querySelectorAll('[data-open-shared]').forEach(b=>b.onclick=async()=>{const id=b.dataset.openShared;closeModal();go('shorts');if(!communityVideos.some(video=>video.id===id)){try{const response=await fetch('/api/videos?video='+encodeURIComponent(id));if(response.ok)communityVideos.push((await response.json()).video)}catch{}}filter='All';const index=feedItems().findIndex(video=>video.id===id);if(index>=0){shortIndex=index;render()}else notify('This video is no longer available')});
  }catch(error){notify(error.message)}
 }
 document.addEventListener('click',async e=>{
@@ -63,6 +63,6 @@ document.addEventListener('click',async e=>{
   if(!requireAccount())return;
   try{await socialRequest('like',{video:id});const card=button.closest('.reel-item');card.dataset.statsId='';loadReelStats(id,card)}catch(error){notify(error.message)}
  }else if(button.dataset.comments)openComments(id).catch(error=>notify(error.message));
- else if(!requireAccount()){const url=new URL('portal.html',location.href);url.searchParams.set('demo','1');url.searchParams.set(id.startsWith('video:')?'video':'lesson',id);navigator.clipboard?.writeText(url.href).then(()=>notify('Video link copied')).catch(()=>notify('Sign in to share'))}
+ else if(!requireAccount()){const url=new URL('portal.html',location.href);url.searchParams.set('demo','1');url.searchParams.set('video',id);navigator.clipboard?.writeText(url.href).then(()=>notify('Video link copied')).catch(()=>notify('Sign in to share'))}
  else openConnections(id).catch(error=>notify(error.message));
 });

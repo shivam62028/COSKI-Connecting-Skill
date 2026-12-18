@@ -15,7 +15,7 @@ export async function handler(request,context) {
     const existing=await readDocument(db,identity.id);
     if(request.method==='GET') {
       if(existing) return {status:200,jsonBody:publicProfile(existing)};
-      const initial=cleanProfile({name:identity.accountName,role:'learner',goals:['chess']},identity);
+      const initial=cleanProfile({name:identity.accountName,role:'learner',goals:[]},identity);
       try {await db.items.create(initial)} catch(error) {if(error.code!==409&&error.statusCode!==409) throw error}
       const saved=await readDocument(db,identity.id);
       return {status:200,jsonBody:{...publicProfile(saved||initial),firstLogin:true}};

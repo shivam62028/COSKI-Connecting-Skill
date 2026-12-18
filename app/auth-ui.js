@@ -59,7 +59,7 @@ async function startGoogle() {
     document.querySelector('.auth-separator').remove();
     if(!signup){
       document.querySelector('.auth-card h2 + p').textContent='Enter your email to receive a one-time code.';
-      document.querySelector('.auth-card').insertAdjacentHTML('beforeend','<p class="auth-switch"><a href="/portal.html?demo=1">Explore the demo without signing in</a></p>');
+      document.querySelector('.auth-card').insertAdjacentHTML('beforeend','<p class="auth-switch"><a href="/portal.html?demo=1">Browse member videos without signing in</a></p>');
     }
     return;
   }

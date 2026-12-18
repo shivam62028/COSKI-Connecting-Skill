@@ -4,7 +4,7 @@ import {blockedMetadata} from './video-policy.js';
 
 const sql=database;
 const result=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
-const validVideo=id=>typeof id==='string'&&(/^(chess-open|design-space|code-loop|speak-pause|money-rule|photo-light|chess-fun)$/.test(id)||/^video:[a-f0-9-]{36}$/.test(id));
+const validVideo=id=>typeof id==='string'&&/^video:[a-f0-9-]{36}$/.test(id);
 const key=(a,b)=>'connection:'+createHash('sha256').update([a,b].sort().join('|')).digest('hex');
 async function available(id){
  if(!validVideo(id))return false;

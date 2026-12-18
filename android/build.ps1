@@ -28,7 +28,7 @@ try{
     Invoke-BuildTool keytool -genkeypair -keystore $store -storetype PKCS12 -alias upload '-storepass:env' COSKI_SIGNING_PASSWORD -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=COSKI Upload'
  }
  Invoke-BuildTool "$tools\aapt2.exe" compile --dir res -o "$tmp\res.zip"
- $common=@('-I',$platform,'--manifest','AndroidManifest.xml','-A','assets','-0','mp4',"$tmp\res.zip")
+ $common=@('-I',$platform,'--manifest','AndroidManifest.xml',"$tmp\res.zip")
  Invoke-BuildTool "$tools\aapt2.exe" link -o "$tmp\unsigned.apk" --java "$tmp\gen" @common
  Invoke-BuildTool "$tools\aapt2.exe" link --proto-format -o "$tmp\proto.zip" @common
  Invoke-BuildTool javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform;$tools\core-lambda-stubs.jar" -d "$tmp\classes" "$tmp\gen\in\coski\learn\R.java" src/MainActivity.java

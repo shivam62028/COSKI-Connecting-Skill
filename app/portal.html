@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c31">
-  <meta name="description" content="COSKI is a skill learning community. Discover short lessons, find tutors, connect with learners, and prove what you know.">
+  <meta name="description" content="Discover videos made by COSKI members, find tutors, and share what you know.">
   <link rel="icon" type="image/svg+xml" href="./coski-mark.svg?v=3"><link rel="apple-touch-icon" href="./coski-touch.png">
   <title>COSKI — Learn, connect, prove</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,9 +24,8 @@
         <button data-page="explore"><i data-icon="compass"></i> Explore Skills</button>
         <button data-page="tutors"><i data-icon="contact"></i> Find Tutors</button>
         <button data-page="network"><i data-icon="users"></i> My Network</button>
-        <button data-page="certifications"><i data-icon="award"></i> Certifications</button>
         <button data-page="studio" id="studioNav"><i data-icon="panels-top-left"></i> Tutor Studio</button>
-      <button data-page="library"><i data-icon="bookmark"></i>My library</button><button data-page="practice"><i data-icon="notebook-pen"></i>Practice lab</button></nav>
+      <button data-page="profile"><i data-icon="contact"></i>My profile</button></nav>
       <div class="sidebar-bottom">
         <div class="help-card" hidden><div class="help-icon">✦</div><strong>Your next skill starts here</strong><p>Pick a goal, learn a little each day, and show what you know.</p><button id="setGoalSide">Set a learning goal</button></div>
         <div class="side-profile"><div class="avatar own">YOU</div><div><strong id="sideName">Your profile</strong><small id="sideRole">Learner account</small></div><button id="editProfileSide" aria-label="Edit profile">⋯</button></div>
@@ -35,13 +34,13 @@
     <div class="main-wrap">
       <header class="topbar">
         <button class="mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
-        <div class="search-wrap"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search lessons and skills" aria-label="Search COSKI"><kbd>⌘ K</kbd></div>
+        <div class="search-wrap"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search member videos" aria-label="Search COSKI"><kbd>⌘ K</kbd></div>
         <div class="top-actions"><button class="create" data-create><i data-icon="plus"></i>Create</button><button class="icon-btn" data-network aria-label="Connections and shared videos" title="Connections">◎</button><a class="top-link" href="./index.html">Landing page</a><a class="logout-link" href="/" data-logout target="_top">Log out</a><button id="openGoal" class="icon-btn" aria-label="Learning goals">✧</button><button id="openProfile" class="avatar own" aria-label="Open profile">YOU</button></div>
       </header>
       <main id="app" tabindex="-1"></main>
     </div>
   </div>
-  <nav class="dock"><button data-page="home"><i data-icon="house"></i>Home</button><button data-page="shorts"><i data-icon="clapperboard"></i>Videos</button><button data-create><i data-icon="plus"></i>Create</button><button data-network><i data-icon="users"></i>Inbox</button><button data-page="practice"><i data-icon="notebook-pen"></i>Practice</button></nav><div id="modalRoot"></div>
+  <nav class="dock"><button data-page="home"><i data-icon="house"></i>Home</button><button data-page="shorts"><i data-icon="clapperboard"></i>Videos</button><button data-create><i data-icon="plus"></i>Create</button><button data-network><i data-icon="users"></i>Inbox</button><button data-page="profile"><i data-icon="contact"></i>Profile</button></nav><div id="modalRoot"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="./community-videos.js"></script><script src="./social.js"></script><script src="./course-catalog.js"></script><script src="./icons.js"></script><script src="./discover.js"></script><script src="./video-review.js"></script><script src="./app.js"></script><script src="./auth-links.js"></script>
 </body>
