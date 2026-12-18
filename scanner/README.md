@@ -1,6 +1,6 @@
 # COSKI local moderation
 
-The scanner runs under the current Windows user. Automatic startup is not configured. After restarting Windows, run Start COSKI Scanner.cmd in %LOCALAPPDATA%\CoskiScanner and keep the window open. The launcher uses the installed PowerShell 7 path, which may need updating after an app upgrade. The worker checks every 15 minutes when idle and after 3 seconds when busy. Review status.txt for the latest connection state. Stop the running worker before updating its files.
+The scanner runs under the current Windows user. On the COSKI launch PC, a shortcut in the current user's Startup folder starts it at sign-in. The worker checks every 30 seconds when idle and after 3 seconds when busy. Review status.txt for the latest connection state. The PC must remain on and signed in for automatic scanning. If it is unavailable for an hour, the site moves a waiting upload to human review. Stop the running worker before updating its files.
 
 This installation uses Python 3.13, av 19.1.0, numpy 2.5.5, pillow 13.0.0, onnxruntime 1.32.0, faster-whisper 1.2.1 and cryptography 51.0.1. Keep the local runtime patched. Copy the three scripts into the venv root alongside these model files from Hugging Face:
 

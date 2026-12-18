@@ -33,14 +33,6 @@ export async function videoHandler(request,context) {
     const v=await nextScan();
     return reply(200,{item:v?{id:v.id,blob:v.blob,url:await signed(v.blob,'get',10),duration:v.duration,size:v.size}:null});
    }
-   if(job.action==='inspect'){
-    const pending=await nextScan(), held=await reviewQueue();
-    return reply(200,{scanning:Boolean(pending),reviewItems:await Promise.all(held.map(async v=>({
-     id:v.id,title:v.title,kind:v.kind,duration:v.duration,
-     reason:v.scan?.reason||v.report?.reason||'Legacy review',
-     url:await signed(v.blob,'get',10)
-    })))});
-   }
    if(job.action!=='finish'||!/^video:[a-f0-9-]{36}$/.test(job.id))return reply(400,{error:'Invalid job'});
    const {resource:v}=await db.item(job.id).read();
    const after=finishScan(v,job);
@@ -114,7 +106,7 @@ export async function videoHandler(request,context) {
 
    return reply(400,{error:v.kind==='short'?'Shorts must be videos of 90 seconds or less':'Long videos must be 20 minutes or less'});
   }
-  const queued={...v,blob:snapshot,status:'scanning',duration};
+  const queued={...v,blob:snapshot,status:'scanning',duration,queuedAt:Date.now()};
   if(!await updateVideo(v,queued))return reply(409,{error:'Already submitted'});
   retained=true;
   await del(v.blob).catch(()=>{});

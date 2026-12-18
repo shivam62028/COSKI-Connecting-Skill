@@ -40,16 +40,27 @@ export async function nextScan(){
   return rows[0]?.doc;
 }
 export async function listOwnedVideos(owner) {
+  await expireStaleScans();
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
     AND doc->>'type'='video' AND doc->>'owner'=$1
     ORDER BY (doc->>'createdAt')::bigint DESC LIMIT 25`,[owner]);
   return rows.map(row=>row.doc);
 }
 export async function reviewQueue() {
+  await expireStaleScans();
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
     AND doc->>'type'='video' AND doc->>'status' IN ('review','published') AND NOT ${approvedVideo}
     ORDER BY (doc->'report' IS NOT NULL) DESC,(doc->>'createdAt')::bigint,id LIMIT 20`);
   return rows.map(row=>row.doc);
+}
+// Keep uploads reviewable when the local scanner is offline or fails mid-job.
+async function expireStaleScans() {
+  await database()(`UPDATE coski_documents
+    SET doc=jsonb_set(jsonb_set(doc,'{status}','"review"'::jsonb),'{scan}',
+      jsonb_build_object('at',$1::bigint,'reason','Scanner unavailable','version',1))
+    WHERE kind='profiles' AND doc->>'type'='video' AND doc->>'status'='scanning'
+      AND COALESCE((doc->>'queuedAt')::bigint,(doc->>'createdAt')::bigint)<$2`,
+    [Date.now(),Date.now()-60*60*1000]);
 }
 // Compare-and-swap keeps stale reviews and concurrent uploads from overwriting decisions.
 export async function updateVideo(before,after) {

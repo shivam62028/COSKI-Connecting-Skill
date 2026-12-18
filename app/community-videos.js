@@ -78,16 +78,41 @@ document.addEventListener('click',event=>{
 async function showMyVideos(){
  if(new URLSearchParams(location.search).get('demo')==='1')return notify('Sign in to see your uploads.');
  try{
-  const response=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'my-videos'})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Could not load uploads.');
-  const labels={pending:'Preparing',scanning:'AI screening',review:'Needs human review',published:'Live in Skill Videos',rejected:'Not approved'};
-  openModal(`<div class="modal-header"><h2>My uploads</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><p>New videos are private until they pass screening. Unclear or reported videos need a human review.</p><div class="upload-list">${data.videos.map(v=>`<article><strong>${esc(v.title)}</strong><span>${labels[v.status]||'Processing'}</span>${v.reason&&v.reason!=='Clear'?'<small>'+esc(v.reason)+'</small>':''}</article>`).join('')||'<p>No uploads yet.</p>'}</div><button class="btn light" id="refreshMyVideos">Refresh status</button>`);
+  const videos=await getMyVideos();
+  const labels={pending:'Upload incomplete',scanning:'AI screening',review:'Needs human review',published:'Live in Skill Videos',rejected:'Not approved'};
+  openModal(`<div class="modal-header"><h2>My uploads</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><p>Only approved learning videos appear in the reel feed. Videos needing human review stay private.</p><div class="upload-list">${videos.map(v=>`<article><strong>${esc(v.title)}</strong><span>${labels[v.status]||'Processing'}</span>${v.reason&&v.reason!=='Clear'?'<small>'+esc(v.reason)+'</small>':''}</article>`).join('')||'<p>No uploads yet.</p>'}</div><button class="btn light" id="refreshMyVideos">Refresh status</button>${videoPermissions?.reviewer?'<button class="btn light" id="openReviewQueue">Review held videos</button>':''}`);
  }catch(error){notify(error.message)}
 }
-document.addEventListener('click',e=>{if(e.target.closest('#refreshMyVideos'))showMyVideos()});
+async function getMyVideos(){
+ const response=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'my-videos'})});
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||'Could not load uploads.');
+ return data.videos;
+}
+async function watchUpload(id,status){
+ for(let attempt=0;attempt<20&&status.isConnected;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,15000));
+  if(!status.isConnected)break;
+  try{
+   const video=(await getMyVideos()).find(item=>item.id===id);
+   if(!video)continue;
+   if(video.status==='scanning')continue;
+   if(video.status==='published'){
+    status.textContent='Your video is live in Skill Videos.';
+    loadCommunityVideos();
+   }else if(video.status==='review'){
+    status.textContent=`Your video needs human review${video.reason?` (${video.reason})`:''}. It is private until approved.`;
+   }else if(video.status==='rejected'){
+    status.textContent='This video was not approved for Skill Videos.';
+   }
+   return;
+  }catch{status.textContent='Could not refresh status. Open My uploads to check it.';return;}
+ }
+ if(status.isConnected)status.textContent='Still screening. Open My uploads later for the result.';
+}
+document.addEventListener('click',e=>{if(e.target.closest('#refreshMyVideos'))showMyVideos();if(e.target.closest('#openReviewQueue'))showQueue()});
 function openComposer(source='camera'){
- openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Create a skill video</h2><div class="create-actions"><button type="button" class="create" id="recordVideo">● Record video</button><button type="button" class="more-create" id="galleryVideo" aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div><p id="fileChoice">Record a video or use ⋯ to choose one from your gallery.</p><p>Shorts: up to 90 seconds / 30 MB. Tutor lessons: up to 20 minutes / 200 MB. Five uploads per day. Videos stay private while screened.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required class="video-file-picker" aria-label="MP4 video"><label><input type="checkbox" required style="width:auto"> I have permission to post this video and agree to the <a href="/privacy.html#rules">community rules</a>.</label><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`);
+ openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Create a skill video</h2><div class="create-actions"><button type="button" class="create" id="recordVideo">● Record video</button><button type="button" class="more-create" id="galleryVideo" aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div><p id="fileChoice">Record a video or use ⋯ to choose one from your gallery.</p><p>Show or explain a skill in your own video. Movie clips, unrelated footage and unclear audio may need review.</p><p>Shorts: up to 90 seconds / 30 MB. Tutor lessons: up to 20 minutes / 200 MB. Five uploads per day. Videos stay private while screened.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required class="video-file-picker" aria-label="MP4 video"><label><input type="checkbox" required style="width:auto"> I have permission to post this video and agree to the <a href="/privacy.html#rules">community rules</a>.</label><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`);
  const file=document.getElementById('videoFile');
  const choose=kind=>{if(kind==='camera')file.setAttribute('capture','environment');else file.removeAttribute('capture');file.click()};
  document.getElementById('recordVideo').onclick=()=>choose('camera');
@@ -102,6 +127,6 @@ function loadCommunityVideos(reset=true){
 }
 async function fetchVideoPage(reset){
  videoLoading=true;const nextPage=reset?1:videoPage+1;try{const r=await fetch(`/api/videos?page=${nextPage}`);if(!r.ok)throw Error();const data=await r.json();communityVideos=reset?data.videos:[...communityVideos,...data.videos];fetchedAt=Date.now();videoPage=nextPage;videoHasMore=Boolean(data.hasMore);videoFeedError='';}catch{videoFeedError='Videos could not load. Please refresh to try again.';}finally{videoLoading=false;}updateFeed();}
-document.addEventListener('submit',async event=>{if(event.target.id!=='videoPostForm')return;event.preventDefault();if(videoBusy)return;const form=event.target,status=form.querySelector('[role=status]'),button=form.querySelector('button');if(new URLSearchParams(location.search).get('demo')==='1'){status.textContent='Sign in to upload your video.';return;}const data=new FormData(form),file=data.get('video'),kind=data.get('kind');if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024){status.textContent='Choose a video within the size limit.';return;}videoBusy=true;button.disabled=true;try{status.textContent='Preparing upload…';const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title:data.get('title'),kind,size:file.size})});const prepared=await r.json();if(!r.ok)throw Error(prepared.error);status.textContent='Uploading video. Keep this page open…';await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});status.textContent='Submitting for review…';const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});const result=await done.json();if(!done.ok)throw Error(result.error);form.reset();status.textContent='Queued for AI screening. Your video stays private until cleared.';
- notify('Queued for screening');
+ document.addEventListener('submit',async event=>{if(event.target.id!=='videoPostForm')return;event.preventDefault();if(videoBusy)return;const form=event.target,status=form.querySelector('[role=status]'),button=form.querySelector('button');if(new URLSearchParams(location.search).get('demo')==='1'){status.textContent='Sign in to upload your video.';return;}const data=new FormData(form),file=data.get('video'),kind=data.get('kind');if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024){status.textContent='Choose a video within the size limit.';return;}videoBusy=true;button.disabled=true;try{status.textContent='Preparing upload…';const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title:data.get('title'),kind,size:file.size})});const prepared=await r.json();if(!r.ok)throw Error(prepared.error);status.textContent='Uploading video. Keep this page open…';await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});status.textContent='Submitting for screening…';const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});const result=await done.json();if(!done.ok)throw Error(result.error);form.reset();status.textContent='Uploaded. Screening is in progress. This status will update automatically.';
+ notify('Uploaded. Screening in progress');watchUpload(prepared.id,status);
  }catch(error){status.textContent=error.message;}finally{videoBusy=false;button.disabled=false;} });
