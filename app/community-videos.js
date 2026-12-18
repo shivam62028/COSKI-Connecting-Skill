@@ -1,5 +1,6 @@
 let communityVideos=[],videoFeedError='',videoBusy=false,videoLoading=false,videoPage=0,videoHasMore=false;
 let fetchedAt=0, pendingFeed;
+let reelFeedCleanup=()=>{},reelPausedId=null;
 function feedItems(){
  const mixed=[];
  for(let i=0;i<Math.max(shorts.length,communityVideos.length);i++){
@@ -28,23 +29,50 @@ function shortsPage(){
 function bindReelFeed(){
  const feed=document.getElementById('reelFeed');if(!feed)return;
  const cards=[...feed.querySelectorAll('.reel-item')];
+ let activeIndex=-1;
+ const activeVideo=()=>cards[activeIndex]?.querySelector('video');
+ const playVideo=video=>{
+  if(document.hidden||!video||!video.paused||reelPausedId===window.currentShortList[activeIndex]?.id)return;
+  video.play().catch(()=>{
+   // Autoplay with audio can be denied even after the viewer unmutes a reel.
+   if(!video.muted){video.muted=true;video.play().catch(()=>{})}
+  });
+ };
  const activate=index=>{
   if(index<0||index>=cards.length)return;
+  if(index!==activeIndex){
+   if(activeIndex>=0)reelPausedId=null;
+   activeIndex=index;
+  }
   shortIndex=index;
   cards.forEach((card,i)=>{
    const video=card.querySelector('video');
    if(Math.abs(i-index)>1){video.pause();video.removeAttribute('src');video.load();return}
    if(!video.getAttribute('src'))video.src=video.dataset.src;
-   if(i===index){video.play().catch(()=>{});card.classList.add('active');loadReelStats(window.currentShortList[index].id,card)}
+   if(i===index){card.classList.add('active');playVideo(video);loadReelStats(window.currentShortList[index].id,card)}
    else{video.pause();card.classList.remove('active')}
   });
   if(videoHasMore&&index>=cards.length-2&&!videoLoading)loadCommunityVideos(false);
  };
- let settle;
- feed.addEventListener('scroll',()=>{clearTimeout(settle);settle=setTimeout(()=>activate(Math.round(feed.scrollTop/feed.clientHeight)),100)},{passive:true});
+ const toggleVideo=card=>{
+  const video=card.querySelector('video'),id=window.currentShortList[Number(card.dataset.reel)]?.id;
+  if(video.paused){reelPausedId=null;playVideo(video)}
+  else{reelPausedId=id;video.pause()}
+ };
+ feed.addEventListener('scroll',()=>activate(Math.round(feed.scrollTop/feed.clientHeight)),{passive:true});
  feed.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();feed.scrollTo({top:Math.max(0,Math.min(cards.length-1,shortIndex+(e.key==='ArrowDown'?1:-1)))*feed.clientHeight,behavior:'smooth'})});
- feed.addEventListener('click',e=>{if(e.target.closest('button'))return;const card=e.target.closest('.reel-item');if(!card)return;const video=card.querySelector('video');if(video.paused)video.play().catch(()=>{});else video.pause()});
- cards.forEach((card,i)=>{card.querySelector('[data-reel-play]').onclick=()=>{const video=card.querySelector('video');video.paused?video.play().catch(()=>{}):video.pause()};card.querySelector('video').onended=()=>{const s=window.currentShortList[i];if(s&&!s.url&&!state.completed.includes(s.id)){state.completed.push(s.id);save()}}});
+ feed.addEventListener('click',e=>{if(e.target.closest('button'))return;const card=e.target.closest('.reel-item');if(card)toggleVideo(card)});
+ cards.forEach((card,i)=>{
+  const video=card.querySelector('video'),button=card.querySelector('[data-reel-play]');
+  button.onclick=()=>toggleVideo(card);
+  video.onplay=()=>{button.innerHTML='❚❚<small>Pause</small>';button.setAttribute('aria-label','Pause video')};
+  video.onpause=()=>{button.innerHTML=glyph('play')+'<small>Play</small>';button.setAttribute('aria-label','Play video')};
+  video.onended=()=>{const s=window.currentShortList[i];if(s&&!s.url&&!state.completed.includes(s.id)){state.completed.push(s.id);save()}};
+ });
+ const onVisibility=()=>{if(document.hidden)cards.forEach(card=>card.querySelector('video').pause());else playVideo(activeVideo())};
+ document.addEventListener('visibilitychange',onVisibility);
+ window.addEventListener('pageshow',onVisibility);
+ reelFeedCleanup=()=>{document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pageshow',onVisibility);cards.forEach(card=>card.querySelector('video').pause());reelFeedCleanup=()=>{}};
  feed.scrollTop=shortIndex*feed.clientHeight;activate(shortIndex);
 }
 function updateFeed(){
