@@ -13,4 +13,6 @@ Only new submissions enter scanning. Previous review decisions, legacy uploads a
 
 The reviewer account (`coski2025@gmail.com`) can open **Skill Videos → Review uploads** to preview and decide on videos while automatic checks are running or after a video is held for review. **My uploads** refreshes status every five seconds while open and shows whether a video is queued, being analyzed, live, or needs review. A reviewer decision prevents a later scanner result from replacing it.
 
+Waiting short videos are selected before long course lessons so a backlog of course uploads does not delay new shorts. A lesson already being analyzed runs to completion before the worker picks another video.
+
 The model samples two frames per second. Speech recognition supports English and Hindi for automatic clearance. The transcript is checked for selected restricted phrases and learning cues. Scores and thresholds are heuristics. Test on representative content before scaling. This cannot reliably detect brief inserts, non-verbal audio, exploitation, all illegal content or copyright violations. Continue monitoring reports. Temporary media is removed at normal job exit. Inspect scan-* directories after a forced shutdown.

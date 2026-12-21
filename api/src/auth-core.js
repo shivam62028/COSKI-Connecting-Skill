@@ -36,7 +36,7 @@ export async function listPublishedVideos(offset=0,limit=20) {
 export async function nextScan(){
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
     AND doc->>'type'='video' AND doc->>'status'='scanning'
-    ORDER BY (doc->>'createdAt')::bigint,id LIMIT 1`);
+    ORDER BY CASE WHEN doc->>'kind'='short' THEN 0 ELSE 1 END,(doc->>'createdAt')::bigint,id LIMIT 1`);
   const video=rows[0]?.doc;
   if(!video||video.scanStartedAt)return video;
   const started={...video,scanStartedAt:Date.now()};
