@@ -87,6 +87,11 @@ export async function videoHandler(request,context) {
   if(input.action==='prepare') {
    if(!['short','long'].includes(input.kind)) return reply(400,{error:'Choose a video format'});
    if(input.kind==='long'&&!tutor) return reply(403,{error:'Only tutors can post long videos'});
+   const courseId=input.courseId==null?'':String(input.courseId);
+   if(courseId){
+    if(input.kind!=='long'||!profile?.courses?.some(course=>course.id===courseId&&course.skill===input.skill))
+     return reply(403,{error:'Choose one of your courses with the same skill'});
+   }
    const title=String(input.title||'').trim();
    if(blockedMetadata(title)||blockedMetadata(profile?.name))return reply(400,{error:'Remove restricted terms or promotional links from your title and display name.'});
    const limit=input.kind==='short'?30*1024*1024:200*1024*1024;
@@ -94,7 +99,7 @@ export async function videoHandler(request,context) {
    if(await countRecentVideos(identity.id,Date.now()-86400000)>=5) return reply(429,{error:'You can upload up to five videos per day'});
    const id='video:'+randomUUID(),blob='uploads/'+id.slice(6)+'.mp4';
    const videoSkill=skillChoices.has(input.skill)?input.skill:'other';
-   await db.items.create({id,type:'video',owner:identity.id,creator:profile?.name||'COSKI member',title,kind:input.kind,skill:videoSkill,size:input.size,blob,status:'pending',createdAt:Date.now()});
+   await db.items.create({id,type:'video',owner:identity.id,creator:profile?.name||'COSKI member',title,kind:input.kind,skill:videoSkill,courseId:courseId||undefined,size:input.size,blob,status:'pending',createdAt:Date.now()});
    return reply(200,{id,uploadUrl:await signed(blob,'put',15,limit)});
   }
   if(input.action!=='publish'||typeof input.id!=='string'||!input.id.startsWith('video:')) return reply(400,{error:'Invalid request'});

@@ -166,6 +166,28 @@ function loadCommunityVideos(reset=true){
 }
 async function fetchVideoPage(reset){
  videoLoading=true;const nextPage=reset?1:videoPage+1;try{const r=await fetch(`/api/videos?page=${nextPage}`);if(!r.ok)throw Error();const data=await r.json();communityVideos=reset?data.videos:[...communityVideos,...data.videos];fetchedAt=Date.now();videoPage=nextPage;videoHasMore=Boolean(data.hasMore);videoFeedError='';}catch{videoFeedError='Videos could not load. Please refresh to try again.';}finally{videoLoading=false;}updateFeed();}
- document.addEventListener('submit',async event=>{if(event.target.id!=='videoPostForm')return;event.preventDefault();if(videoBusy)return;const form=event.target,status=form.querySelector('[role=status]'),button=form.querySelector('button');if(new URLSearchParams(location.search).get('demo')==='1'){status.textContent='Sign in to upload your video.';return;}const data=new FormData(form),file=data.get('video'),kind=data.get('kind');if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024){status.textContent='Choose a video within the size limit.';return;}videoBusy=true;button.disabled=true;try{status.textContent='Preparing upload…';const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title:data.get('title'),kind,skill:data.get('skill'),size:file.size})});const prepared=await r.json();if(!r.ok)throw Error(prepared.error);status.textContent='Uploading video. Keep this page open…';await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});status.textContent='Submitting for screening…';const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});const result=await done.json();if(!done.ok)throw Error(result.error);form.reset();status.textContent='Uploaded. Screening is in progress. This status will update automatically.';
- notify('Uploaded. Screening in progress');watchUpload(prepared.id,status);
- }catch(error){status.textContent=error.message;}finally{videoBusy=false;button.disabled=false;} });
+async function uploadVideoFile({file,title,kind,skill:videoSkill,courseId='',status}){
+ if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024)throw Error('Choose a video within the size limit.');
+ status.textContent='Preparing upload…';
+ const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title,kind,skill:videoSkill,courseId,size:file.size})});
+ const prepared=await r.json();if(!r.ok)throw Error(prepared.error);
+ status.textContent='Uploading video. Keep this page open…';
+ await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});
+ status.textContent='Submitting for screening…';
+ const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});
+ const result=await done.json();if(!done.ok)throw Error(result.error);
+ return prepared.id;
+}
+document.addEventListener('submit',async event=>{
+ if(event.target.id!=='videoPostForm')return;
+ event.preventDefault();if(videoBusy)return;
+ const form=event.target,status=form.querySelector('[role=status]'),button=form.querySelector('button');
+ if(new URLSearchParams(location.search).get('demo')==='1'){status.textContent='Sign in to upload your video.';return;}
+ const data=new FormData(form);
+ videoBusy=true;button.disabled=true;
+ try{
+  const id=await uploadVideoFile({file:data.get('video'),title:data.get('title'),kind:data.get('kind'),skill:data.get('skill'),status});
+  form.reset();status.textContent='Uploaded. Screening is in progress. This status will update automatically.';
+  notify('Uploaded. Screening in progress');watchUpload(id,status);
+ }catch(error){status.textContent=error.message}finally{videoBusy=false;button.disabled=false}
+});

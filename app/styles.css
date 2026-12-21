@@ -9,3 +9,4 @@
 .course-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.course-card h3{margin:16px 0 8px}.course-card p{line-height:1.5}.course-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid #e4ebf1;padding-top:14px;margin-top:20px}.course-footer strong{white-space:nowrap}.course-card .mini-note{margin-top:16px}
 .brand .coski-name{display:block;filter:brightness(0) invert(1)}
 #loadMoreVideos{margin-top:20px}
+.course-lessons{border-top:1px solid #e4ebf1;padding-top:14px;margin-top:18px}.course-lessons strong{display:block;margin-bottom:10px}.course-lessons p{display:grid;gap:8px}.course-lessons .btn{text-align:left;white-space:normal}.course-card [data-add-course-video]{margin-top:12px}#courseForm input[type=file],#courseLessonForm input[type=file]{padding:10px;background:#fff}
