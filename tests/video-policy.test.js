@@ -45,3 +45,4 @@ test('urgent reports hide a scanner-approved video until a person clears it',()=
  assert.equal(decision(cleared,reporter(2),report).status,'published');
 });
 
+

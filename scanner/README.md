@@ -17,3 +17,4 @@ Waiting short videos are selected before long course lessons so a backlog of cou
 
 The model samples two frames per second. Speech recognition supports English and Hindi for automatic clearance. The transcript is checked for selected restricted phrases and learning cues. Scores and thresholds are heuristics. Test on representative content before scaling. This cannot reliably detect brief inserts, non-verbal audio, exploitation, all illegal content or copyright violations. Continue monitoring reports. Temporary media is removed at normal job exit. Inspect scan-* directories after a forced shutdown.
 
+
