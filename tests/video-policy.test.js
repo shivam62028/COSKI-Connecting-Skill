@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blockedMetadata,decision,reasons} from '../server/video-policy.js';
+import {blockedMetadata,decision,reasons} from '../api/_src/video-policy.js';
 
 const admin={id:'reviewer',email:'coski2025@gmail.com'};
 const member={id:'user',role:'tutor',name:admin.email,email:'other@example.com'};
@@ -44,4 +44,5 @@ test('urgent reports hide a scanner-approved video until a person clears it',()=
  const cleared=decision(held,{...admin,id:'email:'+admin.email},approve);
  assert.equal(decision(cleared,reporter(2),report).status,'published');
 });
+
 
