@@ -27,10 +27,19 @@ export const authStore = () => store('auth');
 export const profileStore = () => store('profiles');
 export async function listCourses() {const rows=await database()('SELECT doc FROM coski_documents WHERE kind=$1 AND jsonb_array_length(CASE WHEN jsonb_typeof(doc->\'courses\')=\'array\' THEN doc->\'courses\' ELSE \'[]\'::jsonb END)>0',['profiles']);return rows.map(row=>row.doc);}
 const approvedVideo = "(doc->>'status'='published' AND COALESCE(doc->'review'->'approved','false'::jsonb)='true'::jsonb)";
-export async function listPublishedVideos(offset=0,limit=20) {
+export async function listPublishedVideos(offset=0,limit=20,{skill='',kind='',search='',searchSkills=[]}={}) {
+  const params=[limit,offset],where=[];
+  if(skill){params.push(skill);where.push(`AND doc->>'skill'=$${params.length}`);}
+  if(kind){params.push(kind);where.push(`AND doc->>'kind'=$${params.length}`);}
+  if(search){
+    params.push('%'+search.replace(/[\\%_]/g,'\\$&')+'%',searchSkills);
+    const text=`$${params.length-1}`;
+    where.push(`AND (doc->>'title' ILIKE ${text} OR (doc->>'creator' ILIKE ${text} AND doc->>'creator' NOT LIKE '%@%')
+      OR doc->>'skill'=ANY($${params.length}::text[]))`);
+  }
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
-    AND doc->>'type'='video' AND ${approvedVideo}
-    ORDER BY (doc->>'createdAt')::bigint DESC,id DESC LIMIT $1 OFFSET $2`,[limit,offset]);
+    AND doc->>'type'='video' AND ${approvedVideo} ${where.join(' ')}
+    ORDER BY (doc->>'createdAt')::bigint DESC,id DESC LIMIT $1 OFFSET $2`,params);
   return rows.map(row=>row.doc);
 }
 export async function nextScan(){
@@ -52,8 +61,9 @@ export async function listOwnedVideos(owner) {
 export async function reviewQueue() {
   await expireStaleScans();
   const rows=await database()(`SELECT doc FROM coski_documents WHERE kind='profiles'
-    AND doc->>'type'='video' AND doc->>'status' IN ('scanning','review','published') AND NOT ${approvedVideo}
-    ORDER BY (doc->'report' IS NOT NULL) DESC,(doc->>'createdAt')::bigint,id LIMIT 20`);
+    AND doc->>'type'='video' AND doc->>'status' IN ('scanning','review','published')
+    AND (NOT ${approvedVideo} OR jsonb_typeof(doc->'report')='object')
+    ORDER BY COALESCE(jsonb_typeof(doc->'report')='object',false) DESC,(doc->>'createdAt')::bigint,id LIMIT 20`);
   return rows.map(row=>row.doc);
 }
 // Keep uploads reviewable when the local scanner is offline or fails mid-job.
@@ -72,6 +82,14 @@ export async function updateVideo(before,after) {
   return rows.length===1;
 }
 export async function countRecentVideos(owner,since) {const rows=await database()('SELECT count(*)::int AS count FROM coski_documents WHERE kind=$1 AND doc->>\'type\'=\'video\' AND doc->>\'owner\'=$2 AND (doc->>\'createdAt\')::bigint>$3',['profiles',owner,since]);return rows[0].count;}
+// Count the guess and check the limit in one statement so simultaneous guesses cannot skip it.
+export async function claimOtpAttempt(id) {
+  const rows=await database()(`UPDATE coski_documents
+    SET doc=jsonb_set(doc,'{attempts}',to_jsonb(COALESCE((doc->>'attempts')::int,0)+1))
+    WHERE kind='auth' AND id=$1 AND (doc->>'expiresAt')::bigint>$2
+      AND COALESCE((doc->>'attempts')::int,0)<5 RETURNING doc`,[id,Date.now()]);
+  return rows[0]?.doc||null;
+}
 export const hash = value => createHash('sha256').update(value).digest('hex');
 export function emailAddress(value) {
   const email = typeof value === 'string' ? value.trim().toLowerCase() : '';

@@ -1,4 +1,4 @@
-import { cleanProfile, publicProfile } from './profile-data.js';
+import { cleanProfile, profileProblem, publicProfile } from './profile-data.js';
 import { originAllowed, profileStore, readSession } from './auth-core.js';
 async function readDocument(db,id) {
   try {return (await db.item(id,id).read()).resource||null}
@@ -26,6 +26,8 @@ export async function handler(request,context) {
       let input;
       try {input=JSON.parse(raw)} catch {return {status:400,jsonBody:{error:'Invalid JSON'}}}
       const profile=cleanProfile(input,identity,existing||{});
+      const problem=profileProblem(profile,existing||{});
+      if(problem) return {status:400,jsonBody:{error:problem}};
       await db.items.upsert(profile);
       return {status:200,jsonBody:publicProfile(profile)};
     }

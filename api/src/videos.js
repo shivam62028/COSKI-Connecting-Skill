@@ -1,3 +1,4 @@
+import {publicName} from './profile-data.js';
 import {authenticateScan,finishScan} from './scan.js';
 import { blockedMetadata, canReview, decision, reasons } from './video-policy.js';
 import { createHmac, randomUUID } from 'node:crypto';
@@ -8,7 +9,8 @@ import { issueSignedToken, presignUrl, head, copy, del } from '@vercel/blob';
 import { nextScan, reviewQueue, listOwnedVideos, updateVideo, originAllowed, profileStore, readSession, listPublishedVideos, countRecentVideos, database } from './auth-core.js';
 const reply=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
 const skillChoices=new Set(['chess','design','coding','speaking','finance','photography','other']);
-const publicVideo=async v=>({id:v.id,creatorKey:createHmac('sha256',process.env.AUTH_SECRET).update(v.owner).digest('hex').slice(0,40),title:v.title,kind:v.kind,skill:skillChoices.has(v.skill)?v.skill:'other',creator:v.creator,duration:v.duration,url:await signed(v.blob,'get')});
+const skillNames={chess:'chess',design:'design',coding:'coding',speaking:'public speaking',finance:'personal finance',photography:'photography',other:'other skills'};
+const publicVideo=async v=>({id:v.id,creatorKey:createHmac('sha256',process.env.AUTH_SECRET).update(v.owner).digest('hex').slice(0,40),title:v.title,kind:v.kind,skill:skillChoices.has(v.skill)?v.skill:'other',creator:publicName(v.creator),duration:v.duration,url:await signed(v.blob,'get')});
 async function signed(pathname,operation,minutes=60,maxSize) {
  const validUntil=Date.now()+minutes*60000;
  const constraints=operation==='put'?{allowedContentTypes:['video/mp4'],maximumSizeInBytes:maxSize}:{};
@@ -20,16 +22,21 @@ export async function videoHandler(request,context) {
  try {
   const db=profileStore();
   if(request.method==='GET') {
-   const requested=new URL(request.url).searchParams.get('video');
+   const params=new URL(request.url).searchParams;
+   const requested=params.get('video');
    if(requested){
     if(!/^video:[a-f0-9-]{36}$/.test(requested))return reply(400,{error:'Invalid video'});
     const rows=await database()("SELECT doc FROM coski_documents WHERE kind='profiles' AND id=$1 AND doc->>'type'='video' AND doc->>'status'='published' AND doc->'review'->>'approved'='true'",[requested]);
     return rows.length?reply(200,{video:await publicVideo(rows[0].doc)}):reply(404,{error:'Video unavailable'});
    }
-   const rawPage=new URL(request.url).searchParams.get('page')||'1';
+   const rawPage=params.get('page')||'1';
    const page=Number(rawPage);
    if(!Number.isSafeInteger(page)||page<1||page>10000) return reply(400,{error:'Invalid page'});
-   const resources=await listPublishedVideos((page-1)*20,21);
+   const skill=params.get('skill')||'',kind=params.get('kind')||'';
+   if((skill&&!skillChoices.has(skill))||(kind&&!['short','long'].includes(kind)))return reply(400,{error:'Invalid filter'});
+   const search=(params.get('q')||'').trim().toLowerCase().slice(0,100);
+   const searchSkills=search?Object.keys(skillNames).filter(id=>skillNames[id].includes(search)):[];
+   const resources=await listPublishedVideos((page-1)*20,21,{skill,kind,search,searchSkills});
    return reply(200,{videos:await Promise.all(resources.slice(0,20).map(publicVideo)),hasMore:resources.length>20,page});
   }
   if(request.method!=='POST') return reply(405,{error:'Method not allowed'});

@@ -15,19 +15,19 @@ const app=document.getElementById('app'),modalRoot=document.getElementById('moda
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const skill=id=>skills.find(item=>item.id===id);
 const notify=message=>{const toast=document.getElementById('toast');toast.textContent=message;toast.className='toast-visible';clearTimeout(toast._timer);toast._timer=setTimeout(()=>toast.className='',3500)};
-let syncTimer;
+let syncTimer,searchTimer;
 async function saveNow(){
  if(!storageKey)throw Error('Sign in to save changes');
  clearTimeout(syncTimer);
  const response=await fetch('/api/profile',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
- if(!response.ok)throw Error('Could not save your profile');
+ if(!response.ok){const result=await response.json().catch(()=>({}));throw Object.assign(Error(result.error||'Could not save your profile'),{status:response.status})}
  localStorage.setItem(storageKey,JSON.stringify(state));
 }
 function save(){
  if(!storageKey)return;
  localStorage.setItem(storageKey,JSON.stringify(state));
  clearTimeout(syncTimer);
- syncTimer=setTimeout(()=>saveNow().catch(()=>notify('Could not save to your account. Please retry.')),500);
+ syncTimer=setTimeout(()=>saveNow().catch(error=>notify(error.status===400?error.message:'Could not save to your account. Please retry.')),500);
 }
 function openModal(html){modalRoot.innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;modalRoot.querySelector('.close')?.focus()}
 function closeModal(){modalRoot.innerHTML='';const video=document.querySelector('.reel-item.active video');if(video&&!reelPausedId)video.play().catch(()=>{})}
@@ -64,6 +64,7 @@ function render(){
  app.innerHTML=(views[page]||homePage)();bindDiscovery();
 }
 function go(next){
+ clearTimeout(searchTimer);
  page=next;filter=['home','shorts'].includes(next)?'For you':'All';query='';shortIndex=0;
  document.getElementById('globalSearch').value='';document.querySelector('.sidebar').classList.remove('open');
  render();window.scrollTo(0,0);
@@ -75,7 +76,7 @@ document.addEventListener('click',event=>{
  if(!button){if(event.target.id==='backdrop')closeModal();return}
  const data=button.dataset;
  if(data.page){go(data.page);return}
- if(data.short){const index=communityVideos.findIndex(video=>video.id===data.short);if(index>=0){page='shorts';filter='All';shortIndex=index;render()}return}
+ if(data.short){const index=feedItems().findIndex(video=>video.id===data.short);if(index>=0){page='shorts';shortIndex=index;render()}return}
  if(data.filter){filter=data.filter;shortIndex=0;render();return}
  if(data.skill){page='shorts';filter=data.skill;shortIndex=0;render();return}
  if(data.toggleGoal){state.goals=state.goals.includes(data.toggleGoal)?state.goals.filter(id=>id!==data.toggleGoal):[...state.goals,data.toggleGoal];save();render();goalModal();return}
@@ -87,9 +88,10 @@ document.addEventListener('click',event=>{
 document.addEventListener('submit',async event=>{
  if(event.target.id==='profileForm'){
   event.preventDefault();const data=new FormData(event.target);
+  const {name,bio,role}=state;
   state.name=String(data.get('name')).trim();state.bio=String(data.get('bio')).trim();state.role=String(data.get('role'));
   if(!storageKey)return notify('Sign in to save your profile.');
-  try{await saveNow();render();notify('Profile saved')}catch(error){notify(error.message)}
+  try{await saveNow();render();notify('Profile saved')}catch(error){Object.assign(state,{name,bio,role});notify(error.message)}
  }
  if(event.target.id==='tutorProfileForm'){
   event.preventDefault();const data=new FormData(event.target);
@@ -99,7 +101,11 @@ document.addEventListener('submit',async event=>{
   try{await saveNow();render();loadTutors();notify('Tutor profile published')}catch(error){state.tutorProfile=previous;notify(error.message)}
  }
 });
-document.getElementById('globalSearch').addEventListener('input',event=>{page='home';filter='All';query=event.target.value.trim().toLowerCase();render()});
+document.getElementById('globalSearch').addEventListener('input',event=>{
+ const value=event.target.value.trim().toLowerCase();
+ clearTimeout(searchTimer);
+ searchTimer=setTimeout(()=>{page='home';filter='All';query=value;render()},250);
+});
 document.getElementById('menuToggle').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
 document.getElementById('openGoal').onclick=goalModal;
 document.getElementById('openProfile').onclick=()=>go('profile');
@@ -114,12 +120,24 @@ async function hydrateFromServer(){
   render();loadCommunityVideos();return;
  }
  try{
-  const response=await fetch('/api/profile');if(response.status===401){location.replace('/signin.html');return}if(!response.ok)throw Error();
+  const response=await fetch('/api/profile');if(response.status===401){
+   const shared=new URLSearchParams(location.search).get('video');
+   location.replace(shared?'/portal.html?demo=1&video='+encodeURIComponent(shared):'/signin.html');return;
+  }if(!response.ok)throw Error();
   const data=await response.json();if(!data.profile||!data.account?.id)throw Error();
   storageKey='coski-profile-'+data.account.id;state={...state,...data.profile,accountEmail:data.account.id.replace(/^email:/,'')};
   let signup={};try{signup=JSON.parse(sessionStorage.getItem('coski-signup')||'{}')}catch{}
-  if(signup.name&&['learner','tutor','both'].includes(signup.role)){state.name=String(signup.name).trim().slice(0,60);state.role=signup.role;await saveNow()}
-  sessionStorage.removeItem('coski-signup');render();loadCommunityVideos();
+  // Sign-up choices apply to new accounts only; returning members keep their saved profile.
+  const joined=signup.name&&['learner','tutor','both'].includes(signup.role);
+  if(joined&&(data.firstLogin||signup.isNew)){
+   sessionStorage.setItem('coski-signup',JSON.stringify({...signup,isNew:true}));
+   const name=state.name;
+   state.name=String(signup.name).trim().slice(0,60);state.role=signup.role;
+   try{await saveNow()}catch(error){if(error.status!==400)throw error;state.name=name;await saveNow();notify(error.message)}
+  }else if(joined)notify('Welcome back. We kept your existing profile.');
+  sessionStorage.removeItem('coski-signup');
+  if(data.firstLogin&&!joined){page='profile';notify('Choose the name other members will see.')}
+  render();loadCommunityVideos();
  }catch{app.innerHTML='<div class="empty">Could not load your account. Refresh to try again.</div>';notify('Your profile is unavailable.')}
 }
 hydrateFromServer().then(openSharedLesson).then(()=>{if(storageKey)loadReviewAccess()});

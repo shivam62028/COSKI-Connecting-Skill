@@ -1,6 +1,18 @@
 let communityVideos=[],videoFeedError='',videoBusy=false,videoLoading=false,videoPage=0,videoHasMore=false;
-let fetchedAt=0, pendingFeed;
+let fetchedAt=0, pendingFeed, feedKey=null, feedRequest=0, moreFailedAt=0;
 let reelFeedCleanup=()=>{},reelPausedId=null;
+// Filters and search run on the server so they cover every video, not only the loaded page.
+function currentFeedKey(){
+ const params=new URLSearchParams();
+ if(skill(filter))params.set('skill',filter);
+ if(['Shorts','Community'].includes(filter))params.set('kind','short');
+ if(filter==='Tutor lessons')params.set('kind','long');
+ if(query)params.set('q',query);
+ return params.toString();
+}
+function ensureFeed(){
+ if(feedKey!==currentFeedKey()||(!videoLoading&&!videoFeedError&&Date.now()-fetchedAt>300000))loadCommunityVideos();
+}
 function feedItems(){
  const list=communityVideos.filter(video=>!state.blockedCreators?.includes(video.creatorKey));
  const visible=list.filter(video=>filter==='All'||filter==='For you'||
@@ -14,12 +26,12 @@ function feedItems(){
  return visible;
 }
 function shortsPage(){
- if(!videoLoading&&!videoFeedError&&Date.now()-fetchedAt>300000)loadCommunityVideos();
+ ensureFeed();
  const list=window.currentShortList=feedItems();
  shortIndex=Math.max(0,Math.min(shortIndex,Math.max(0,list.length-1)));
  const topics=['For you','All','Shorts','Tutor lessons',...skills.map(x=>x.id)];
  const head=`<div class="page-head"><h1>Skill Videos</h1><div class="create-actions"><button class="create" data-create aria-label="Record a video">+ Record</button><button class="more-create" data-gallery aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div></div><div class="video-tools"><button id="myVideos" class="text-link">My uploads</button><button id="reviewVideos" class="text-link" ${videoPermissions?.reviewer?'':'hidden'}>Review uploads</button></div><div class="topics">${topics.map(id=>`<button class="chip ${filter===id?'active':''}" data-filter="${id}">${esc(skill(id)?.name||id)}</button>`).join('')}</div>`;
- if(!list.length)return head+`<div class="reel-empty"><h2>${videoLoading?'Loading member videos…':videoFeedError?'Videos are unavailable right now.':'Your video feed starts here.'}</h2><p>${videoFeedError?'Try loading the feed again.':'Only videos shared by COSKI members appear here. Choose an interest or share a skill to get started.'}</p><div><button class="btn orange" data-create>Post a short video</button>${videoFeedError?'<button class="btn light" data-retry>Retry</button>':'<button class="btn light" data-page="home">Back to home</button>'}</div></div>`;
+ if(!list.length)return head+`<div class="reel-empty"><h2>${videoLoading?'Loading member videos…':videoFeedError?'Videos are unavailable right now.':feedKey?'No videos here yet.':'Your video feed starts here.'}</h2><p>${videoFeedError?'Try loading the feed again.':'Only videos shared by COSKI members appear here. Choose an interest or share a skill to get started.'}</p><div><button class="btn orange" data-create>Post a short video</button>${videoFeedError?'<button class="btn light" data-retry>Retry</button>':'<button class="btn light" data-page="home">Back to home</button>'}</div></div>`;
  return head+`<div class="reel-layout"><div class="reel-feed" id="reelFeed" role="region" aria-label="Skill videos. Scroll vertically to watch the next video" tabindex="0">${list.map((s,i)=>`<article class="reel-item" data-reel="${i}" aria-label="${esc(s.title)}"><video class="reel-video" ${i===shortIndex?`src="${esc(s.url)}"`:''} data-src="${esc(s.url)}" muted playsinline ${s.kind==='long'?'':'loop'} preload="${i===shortIndex?'metadata':'none'}" aria-label="${esc(s.title)} video"></video><div class="reel-gradient"></div><div class="reel-copy"><span>${s.kind==='long'?'TUTOR LESSON':esc(skill(s.skill)?.name||'Skill video').toUpperCase()}</span><h2>${esc(s.title)}</h2><p>By ${esc(s.creator)}</p></div><div class="reel-tools"><button type="button" data-reel-play aria-label="Pause or play">${glyph('play')}</button><button type="button" data-reel-mute aria-label="Unmute video">♩<small>Sound</small></button><button data-like="${esc(s.id)}" aria-label="Like video">♡<small>Like</small></button><button data-comments="${esc(s.id)}" aria-label="Comments">💬<small>Comment</small></button><button data-send="${esc(s.id)}" aria-label="Share video">➤<small>Share</small></button><button data-report="${esc(s.id)}" aria-label="Report video">⋯<small>Report</small></button></div><span class="reel-count">${i+1} / ${list.length}</span></article>`).join('')}</div><aside class="reel-side"><h2>Made by members</h2><p>Scroll for the next video. Tap to pause or play.</p>${videoHasMore?'<button class="btn" id="loadMoreVideos">Load more videos</button>':''}${videoFeedError?'<button class="text-link" data-retry>Retry loading</button>':''}</aside></div>`;
 }
 function bindReelFeed(){
@@ -48,7 +60,7 @@ function bindReelFeed(){
    if(i===index){card.classList.add('active');playVideo(video);loadReelStats(window.currentShortList[index].id,card)}
    else{video.pause();card.classList.remove('active')}
   });
-  if(videoHasMore&&index>=cards.length-2&&!videoLoading)loadCommunityVideos(false);
+  if(videoHasMore&&index>=cards.length-2&&!videoLoading&&Date.now()-moreFailedAt>10000)loadCommunityVideos(false);
  };
  const toggleVideo=card=>{
   const video=card.querySelector('video'),id=window.currentShortList[Number(card.dataset.reel)]?.id;
@@ -160,12 +172,29 @@ function openComposer(source='camera'){
  choose(source);
 }
 function loadCommunityVideos(reset=true){
- if(videoLoading)return pendingFeed;
+ if(videoLoading&&feedKey===currentFeedKey())return pendingFeed;
  pendingFeed=fetchVideoPage(reset);
  return pendingFeed;
 }
 async function fetchVideoPage(reset){
- videoLoading=true;const nextPage=reset?1:videoPage+1;try{const r=await fetch(`/api/videos?page=${nextPage}`);if(!r.ok)throw Error();const data=await r.json();communityVideos=reset?data.videos:[...communityVideos,...data.videos];fetchedAt=Date.now();videoPage=nextPage;videoHasMore=Boolean(data.hasMore);videoFeedError='';}catch{videoFeedError='Videos could not load. Please refresh to try again.';}finally{videoLoading=false;}updateFeed();}
+ const key=currentFeedKey(),request=++feedRequest;
+ if(key!==feedKey){feedKey=key;reset=true;communityVideos=[];videoHasMore=false;}
+ if(reset)videoFeedError='';
+ videoLoading=true;const nextPage=reset?1:videoPage+1;
+ try{
+  const r=await fetch(`/api/videos?page=${nextPage}${key?'&'+key:''}`);if(!r.ok)throw Error();const data=await r.json();
+  if(request!==feedRequest)return pendingFeed;
+  const known=new Set(reset?[]:communityVideos.map(video=>video.id));
+  communityVideos=[...(reset?[]:communityVideos),...data.videos.filter(video=>!known.has(video.id))];
+  fetchedAt=Date.now();videoPage=nextPage;videoHasMore=Boolean(data.hasMore);videoFeedError='';moreFailedAt=0;
+ }catch{
+  if(request!==feedRequest)return pendingFeed;
+  // Keep the current list on screen. Rendering here would restart playback and request the page again.
+  if(!reset){videoLoading=false;moreFailedAt=Date.now();notify('More videos could not load. Try again shortly.');return}
+  videoFeedError='Videos could not load. Please refresh to try again.';
+ }
+ videoLoading=false;updateFeed();
+}
 async function uploadVideoFile({file,title,kind,skill:videoSkill,courseId='',status}){
  if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024)throw Error('Choose a video within the size limit.');
  status.textContent='Preparing upload…';

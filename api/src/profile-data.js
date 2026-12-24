@@ -1,7 +1,33 @@
+import { blockedMetadata } from './video-policy.js';
+
 const validSkills = new Set(['chess','design','coding','speaking','finance','photography','other']);
 const cleanText = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const cleanIds = (value, max) => Array.isArray(value) ? [...new Set(value.filter(v => typeof v === 'string' && /^[a-z0-9-]{1,60}$/.test(v)))].slice(0,max) : [];
 const cleanSkills = value => cleanIds(value, 7).filter(id => validSkills.has(id));
+// Email sign-in has no display name, so never fall back to showing the address publicly.
+export const publicName = value => {
+  const name = cleanText(value, 60);
+  return !name || /[^\s@]+@[^\s@]+/.test(name) ? 'COSKI member' : name;
+};
+const teaches = role => ['tutor','both'].includes(role);
+// Public listings drop restricted text. Tell the author while saving instead of hiding the listing later.
+export function profileProblem(profile, existing = {}) {
+  const newlyPublic = teaches(profile.role) && !teaches(existing.role);
+  const blocked = (value, before) => value && (newlyPublic || value !== before) && blockedMetadata(value);
+  const problem = field => `Remove links or restricted terms from your ${field}.`;
+  if (blocked(profile.name, existing.name)) return problem('name');
+  if (teaches(profile.role)) {
+    if (blocked(profile.bio, existing.bio)) return problem('bio');
+    if (blocked(profile.tutorProfile.headline, existing.tutorProfile?.headline)) return problem('teaching headline');
+    if (blocked(profile.tutorProfile.about, existing.tutorProfile?.about)) return problem('lesson description');
+  }
+  for (const course of profile.courses) {
+    const before = existing.courses?.find(item => item.id === course.id);
+    if (blocked(course.title, before?.title)) return problem('course title');
+    if (blocked(course.description, before?.description)) return problem('course description');
+  }
+  return '';
+}
 export function cleanProfile(input, identity, existing = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid profile');
   const role = ['learner','tutor','both'].includes(input.role) ? input.role : (existing.role || 'learner');
@@ -20,7 +46,7 @@ export function cleanProfile(input, identity, existing = {}) {
     identityProvider: identity.provider,
     userId: identity.userId,
     accountName: cleanText(identity.accountName, 120),
-    name: cleanText(input.name, 60) || cleanText(existing.name, 60) || cleanText(identity.accountName, 60),
+    name: publicName(cleanText(input.name, 60) || cleanText(existing.name, 60) || cleanText(identity.accountName, 60)),
     bio: cleanText(input.bio, 220), role,
     tutorProfile: {skill:validSkills.has(tutor.skill)?tutor.skill:'',price:Number.isFinite(price)?Math.max(0,Math.min(1000,Math.round(price))):0,headline:cleanText(tutor.headline,80),about:cleanText(tutor.about,400)},
     journal:Array.isArray(input.journal) ? input.journal.slice(-28).map(entry=>({
