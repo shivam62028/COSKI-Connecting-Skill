@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanProfile,profileProblem,publicName} from '../api/src/profile-data.js';
+import {cleanProfile,profileProblem,publicName} from '../server/profile-data.js';
 
 const identity={id:'email:a@example.com',userId:'a@example.com',accountName:'a@example.com',provider:'email'};
 test('an email address never becomes the public name',()=>{
@@ -15,3 +15,4 @@ test('blocked public text is reported when it is added',()=>{
  assert.equal(profileProblem(linked,linked),'');
  assert.match(profileProblem(linked,{...linked,role:'learner'}),/lesson description/);
 });
+

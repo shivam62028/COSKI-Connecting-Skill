@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "main": "src/index.js",
+  "main": "../server/index.js",
   "engines": {
     "node": "22.x"
   },
@@ -18,3 +18,4 @@
     "smtp-server": "3.21.7"
   }
 }
+

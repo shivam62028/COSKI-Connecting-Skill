@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authenticateScan,finishScan} from '../api/src/scan.js';
+import {authenticateScan,finishScan} from '../server/scan.js';
 const video={type:'video',id:'video:1',blob:'review/file.mp4',duration:7,status:'scanning'};
 const job={id:video.id,blob:video.blob,frames:14,risk:.03,speech:true,result:'clear'};
 test('unsigned or forged decisions fail',()=>{
@@ -16,3 +16,4 @@ test('only complete, low risk scans can publish',()=>{
   assert.equal(finishScan({...video,...change},job),null);
  }
 });
+
