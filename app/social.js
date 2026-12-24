@@ -6,63 +6,98 @@ const socialRead=async(query='')=>{
  const response=await fetch('/api/social'+query);
  const body=await response.json();if(!response.ok)throw Error(body.error||'Please try again');return body;
 };
-const signedIn=()=>Boolean(storageKey)&&new URLSearchParams(location.search).get('demo')!=='1';
-function requireAccount(){if(signedIn())return true;notify('Sign in to use COSKI connections');return false}
+const count=(value,name)=>value?String(value):name;
 async function loadReelStats(id,card){
  if(!card||card.dataset.statsId===id)return;card.dataset.statsId=id;
  try{const data=await socialRead('?video='+encodeURIComponent(id));if(!card.isConnected)return;
   const like=card.querySelector('[data-like]'),comments=card.querySelector('[data-comments]');
-  if(like){like.innerHTML=(data.liked?'♥':'♡')+'<small>'+data.likes+' likes</small>';like.setAttribute('aria-pressed',data.liked)}
-  if(comments)comments.innerHTML='💬<small>'+data.commentCount+' comments</small>';
+  like.querySelector('small').textContent=count(data.likes,'Like');like.setAttribute('aria-pressed',data.liked);like.setAttribute('aria-label',`Like video, ${data.likes} likes`);
+  comments.querySelector('small').textContent=count(data.commentCount,'Comment');comments.setAttribute('aria-label',`Comments, ${data.commentCount}`);
  }catch{card.dataset.statsId=''}
 }
-function socialModal(title,body){openModal('<div class="modal-header"><h2>'+esc(title)+'</h2><button class="close" data-action="close-modal" aria-label="Close">×</button></div>'+body)}
 async function openComments(id){
  const data=await socialRead('?video='+encodeURIComponent(id));
- socialModal('Comments','<div class="comments-list">'+data.comments.map(x=>'<article><strong>'+esc(x.author)+'</strong><p>'+esc(x.text)+'</p></article>').join('')+'</div><form id="commentForm"><textarea name="comment" maxlength="300" required placeholder="Add a helpful comment" aria-label="Your comment"></textarea><button class="btn orange">Post comment</button></form>');
- document.getElementById('commentForm').onsubmit=async e=>{
-  e.preventDefault();if(!requireAccount())return;
-  try{await socialRequest('comment',{video:id,text:e.target.elements.comment.value});await openComments(id);notify('Comment added')}
-  catch(error){notify(error.message)}
+ const list=data.comments.map(item=>`<article>${avatar(item.author)}<div><strong>${esc(item.author)}</strong> <small>${timeAgo(item.createdAt)}</small><p>${esc(item.text)}</p></div></article>`).join('');
+ const form=storageKey?`<form id="commentForm" class="comment-form"><input name="comment" maxlength="300" required autocomplete="off" enterkeyhint="send" placeholder="Add a helpful comment" aria-label="Your comment"><button class="icon-btn send" aria-label="Post comment">${glyph('send')}</button></form>`:'<a class="btn primary wide" href="./signin.html">Sign in to comment</a>';
+ openModal(sheetHeader('Comments')+`<div class="comments">${list||'<p>No comments yet. Say what helped you.</p>'}</div>${form}`);
+ const commentForm=document.getElementById('commentForm');if(!commentForm)return;
+ commentForm.onsubmit=async event=>{
+  event.preventDefault();const button=commentForm.querySelector('button');button.disabled=true;
+  try{
+   await socialRequest('comment',{video:id,text:event.target.elements.comment.value});await openComments(id);
+   const card=app.querySelector('.reel-item.active');if(card){card.dataset.statsId='';loadReelStats(id,card)}
+  }catch(error){button.disabled=false;notify(error.message)}
  };
 }
-async function openConnections(id){
- const data=await socialRead();
- const accepted=data.connections.filter(x=>x.status==='accepted');
- socialModal('Share with a connection','<p>Select a COSKI connection to send this video.</p><div class="connection-list">'+(accepted.length?accepted.map(x=>'<button class="btn light" data-send-to="'+esc(x.id)+'">'+esc(x.from==='email:'+state.accountEmail?x.toName:x.fromName)+'</button>').join(''):'<p>No accepted connections yet. Invite a member below.</p>')+'</div><button class="btn outline" id="manageConnections">Manage connections</button><button class="btn outline" id="shareOutside">Share outside COSKI</button>');
- document.querySelectorAll('[data-send-to]').forEach(button=>button.onclick=async()=>{
-  try{await socialRequest('share',{video:id,title:window.currentShortList.find(x=>x.id===id)?.title,connection:button.dataset.sendTo});closeModal();notify('Sent to your connection')}
-  catch(error){notify(error.message)}
- });
- document.getElementById('manageConnections').onclick=()=>openNetworkDialog();
- document.getElementById('shareOutside').onclick=async()=>{
-  const url=new URL('portal.html',location.href);url.searchParams.set('video',id);
-  try{if(navigator.share)await navigator.share({title:'Watch this skill video on COSKI',url:url.href});else{await navigator.clipboard.writeText(url.href);notify('Video link copied')}}catch{}
- };
-}
-async function openNetworkDialog(){
- if(!requireAccount())return;
+async function shareLink(id){
+ const title=communityVideos.find(video=>video.id===id)?.title||'A skill video on COSKI';
+ const url=new URL('portal.html',location.href);url.searchParams.set('video',id);
+ if(window.CoskiApp?.share)return window.CoskiApp.share(title,url.href);
  try{
- const data=await socialRead();
- socialModal('My connections','<p>Invite an existing COSKI member using their email.</p><form id="connectForm"><input type="email" name="email" required placeholder="friend@example.com" aria-label="Member email"><button class="btn orange">Send request</button></form><div class="connection-list">'+data.connections.map(x=>{
-  const received=x.to==='email:'+state.accountEmail;
-  return '<article><strong>'+esc(received?x.fromName:x.toName)+'</strong><span>'+esc(x.status)+'</span>'+(received&&x.status==='pending'?'<button class="btn light" data-accept="'+esc(x.id)+'">Accept</button>':'')+'</article>'
- }).join('')+'</div><h3>Videos shared with me</h3><div class="connection-list">'+data.shares.map(x=>'<button class="btn light" data-open-shared="'+esc(x.video)+'">'+esc(x.fromName)+' shared '+esc(x.title)+'</button>').join('')+'</div>');
- document.getElementById('connectForm').onsubmit=async e=>{e.preventDefault();try{await socialRequest('connect',{email:e.target.elements.email.value});await openNetworkDialog();notify('Connection request sent')}catch(error){notify(error.message)}};
- document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{try{await socialRequest('accept',{id:b.dataset.accept});await openNetworkDialog()}catch(error){notify(error.message)}});
- document.querySelectorAll('[data-open-shared]').forEach(b=>b.onclick=async()=>{const id=b.dataset.openShared;closeModal();go('shorts');if(videoLoading)await pendingFeed;if(!communityVideos.some(video=>video.id===id)){try{const response=await fetch('/api/videos?video='+encodeURIComponent(id));if(response.ok)communityVideos.push((await response.json()).video)}catch{}}filter='All';const index=feedItems().findIndex(video=>video.id===id);if(index>=0){shortIndex=index;render()}else notify('This video is no longer available')});
- }catch(error){notify(error.message)}
+  if(navigator.share)await navigator.share({title,url:url.href});
+  else{await navigator.clipboard.writeText(url.href);notify('Link copied')}
+ }catch(error){if(error.name!=='AbortError')notify('Could not share. Please try again.')}
 }
-document.addEventListener('click',async e=>{
- const button=e.target.closest('[data-like],[data-comments],[data-send],[data-network],[data-reel-mute]');
- if(!button)return;
- if(button.dataset.network!==undefined){openNetworkDialog();return}
- if(button.hasAttribute('data-reel-mute')){const video=button.closest('.reel-item')?.querySelector('video');if(video){video.muted=!video.muted;button.innerHTML=(video.muted?'♩':'♫')+'<small>'+(video.muted?'Sound':'Mute')+'</small>';button.setAttribute('aria-label',video.muted?'Unmute video':'Mute video')}return}
- const id=button.dataset.like||button.dataset.comments||button.dataset.send;
- if(button.dataset.like){
-  if(!requireAccount())return;
-  try{await socialRequest('like',{video:id});const card=button.closest('.reel-item');card.dataset.statsId='';loadReelStats(id,card)}catch(error){notify(error.message)}
- }else if(button.dataset.comments)openComments(id).catch(error=>notify(error.message));
- else if(!requireAccount()){const url=new URL('portal.html',location.href);url.searchParams.set('demo','1');url.searchParams.set('video',id);navigator.clipboard?.writeText(url.href).then(()=>notify('Video link copied')).catch(()=>notify('Sign in to share'))}
- else openConnections(id).catch(error=>notify(error.message));
+async function openShare(id){
+ const accepted=(await socialRead()).connections.filter(item=>item.status==='accepted');
+ openModal(sheetHeader('Share')+`<button class="btn primary wide" id="shareOutside">${glyph('share-2')}Send a link</button><h3 class="section">Send to a connection</h3><div class="rows">${accepted.map(item=>{const name=item.from==='email:'+state.accountEmail?item.toName:item.fromName;return `<button data-send-to="${esc(item.id)}">${avatar(name)}<span>${esc(name)}</span>${glyph('send')}</button>`}).join('')||'<p>You have no connections yet. Add people in your inbox.</p>'}</div>`);
+ document.querySelectorAll('[data-send-to]').forEach(button=>button.onclick=async()=>{
+  button.disabled=true;
+  try{await socialRequest('share',{video:id,title:window.currentShortList.find(x=>x.id===id)?.title,connection:button.dataset.sendTo});closeModal();notify('Sent')}
+  catch(error){button.disabled=false;notify(error.message)}
+ });
+ document.getElementById('shareOutside').onclick=()=>{closeModal();shareLink(id)};
+}
+
+/* Inbox */
+let inbox=null,inboxError='';
+const received=item=>item.to==='email:'+state.accountEmail;
+function showInboxCount(){
+ const waiting=(inbox?.connections||[]).filter(item=>item.status==='pending'&&received(item)).length;
+ document.querySelectorAll('[data-inbox-count]').forEach(badge=>{badge.hidden=!waiting;badge.textContent=waiting});
+}
+async function refreshInbox(){
+ try{inbox=await socialRead();inboxError=''}catch(error){inboxError=error.message}
+ showInboxCount();
+}
+async function loadNetwork(){
+ if(!storageKey)return;
+ await refreshInbox();if(page==='network'&&!document.activeElement?.closest?.('#connectForm'))render();
+}
+function networkPage(){
+ const head='<div class="page-head"><h1>Inbox</h1></div>';
+ if(!storageKey)return head+emptyState('Sign in to see your inbox','Connection requests and videos people send you appear here.','<div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>');
+ if(!inbox)return head+(inboxError?emptyState('Inbox could not load',esc(inboxError),'<button class="btn" id="retryInbox">Try again</button>'):'<div class="loading"><span class="ring"></span></div>');
+ const name=item=>received(item)?item.fromName:item.toName;
+ const requests=inbox.connections.filter(item=>item.status==='pending'&&received(item)),sent=inbox.connections.filter(item=>item.status==='pending'&&!received(item)),friends=inbox.connections.filter(item=>item.status==='accepted');
+ const person=(item,extra)=>`<article>${avatar(name(item))}<span>${esc(name(item))}</span>${extra}</article>`;
+ return head+(requests.length?`<h2 class="section">Wants to connect</h2><div class="rows">${requests.map(item=>person(item,`<button class="btn primary small" data-accept="${esc(item.id)}">Accept</button>`)).join('')}</div>`:'')
+ +`<h2 class="section">Sent to you</h2>${inbox.shares.length?`<div class="rows">${inbox.shares.map(item=>`<button data-open-shared="${esc(item.video)}"><span class="play-ring small"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.fromName)}, ${timeAgo(item.createdAt)}</small></span>${glyph('chevron-right')}</button>`).join('')}</div>`:'<p class="lead">Videos your connections send you will be here.</p>'}`
+ +`<h2 class="section">Connections</h2>${friends.length||sent.length?`<div class="rows">${friends.map(item=>person(item,'')).join('')}${sent.map(item=>person(item,'<small>Request sent</small>')).join('')}</div>`:''}<form id="connectForm" class="form inline"><label for="connectEmail">Connect with someone on COSKI</label><div><input id="connectEmail" type="email" name="email" required autocomplete="off" placeholder="Their account email"><button class="btn">Send request</button></div></form>`;
+}
+document.addEventListener('submit',async event=>{
+ if(event.target.id!=='connectForm')return;
+ event.preventDefault();
+ try{await socialRequest('connect',{email:event.target.elements.email.value});document.activeElement?.blur();await refreshInbox();render();notify('Request sent')}catch(error){notify(error.message)}
+});
+document.addEventListener('click',async event=>{
+ const button=event.target.closest('button');if(!button)return;
+ const {like,comments,send,accept,openShared}=button.dataset;
+ try{
+  if(button.id==='retryInbox'){inboxError='';render();await loadNetwork();return}
+  if(like){
+   if(!storageKey)return joinSheet('You need an account to like videos.');
+   const on=button.getAttribute('aria-pressed')!=='true',label=button.querySelector('small');
+   button.setAttribute('aria-pressed',on);label.textContent=count(Math.max(0,(Number(label.textContent)||0)+(on?1:-1)),'Like');
+   const card=button.closest('.reel-item');
+   try{await socialRequest('like',{video:like})}finally{card.dataset.statsId='';loadReelStats(like,card)}
+  }else if(comments)await openComments(comments);
+  else if(send){if(storageKey)await openShare(send);else await shareLink(send)}
+  else if(accept){button.disabled=true;await socialRequest('accept',{id:accept});await refreshInbox();render();notify('You’re connected')}
+  else if(openShared){
+   if(feedKey)await loadCommunityVideos();else if(videoLoading)await pendingFeed;
+   await includeVideo(openShared);
+   if(feedItems().some(video=>video.id===openShared))openReels(openShared,'All');else notify('This video is no longer available');
+  }
+ }catch(error){notify(error.message)}
 });

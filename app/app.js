@@ -1,21 +1,45 @@
 const skills=[
- {id:'chess',name:'Chess',icon:'♟',color:'#e3e0ff'},
- {id:'design',name:'Design',icon:'◈',color:'#ffe2d2'},
- {id:'coding',name:'Coding',icon:'⌘',color:'#d8f2e9'},
- {id:'speaking',name:'Public speaking',icon:'◖',color:'#ffecc8'},
- {id:'finance',name:'Personal finance',icon:'₹',color:'#d9ebff'},
- {id:'photography',name:'Photography',icon:'◉',color:'#f7dded'},
- {id:'other',name:'Other skills',icon:'✳',color:'#e6eff5'}
+ {id:'chess',name:'Chess',glyph:'chess-knight',color:'#e3e0ff',ink:'#3d2f7d',idea:'Show one opening you trust'},
+ {id:'coding',name:'Coding',glyph:'code-xml',color:'#d8f2e9',ink:'#0f5a45',idea:'Explain a shortcut you use every day'},
+ {id:'speaking',name:'Public speaking',glyph:'mic',color:'#ffecc8',ink:'#744700',idea:'Share how you start a talk'},
+ {id:'design',name:'Design',glyph:'palette',color:'#ffe2d2',ink:'#8a2f12',idea:'Fix one thing on a messy poster'},
+ {id:'finance',name:'Personal finance',glyph:'indian-rupee',color:'#d9ebff',ink:'#154a86',idea:'Walk through a simple monthly budget'},
+ {id:'photography',name:'Photography',glyph:'camera',color:'#f7dded',ink:'#7a1f54',idea:'Shoot one object in three kinds of light'},
+ {id:'other',name:'Other skills',glyph:'shapes',color:'#e1ebf2',ink:'#37485a',idea:'Teach any small thing you do well'}
 ];
+const pages=['home','shorts','explore','courses','tutors','network','studio','profile'];
+// 0 in a browser, 1 for the first Android app (it draws its own logo bar), 2+ for the current one.
+const appShell=Number((navigator.userAgent.match(/CoskiAndroid\/(\d+)/)||[])[1]||0);
+const isGuest=()=>new URLSearchParams(location.search).get('demo')==='1';
 let storageKey='';
 let state={name:'',bio:'',role:'learner',tutorProfile:{skill:'',price:0,headline:'',about:''},goals:[],completed:[],saved:[],connections:[],bookings:[],certificates:[],tutorRequests:[],blockedCreators:[],courses:[]};
 let page='home',filter='For you',query='',shortIndex=0;
 let tutorDirectory=[],tutorsLoading=false,tutorsError='';
+let syncTimer,searchTimer;
 const app=document.getElementById('app'),modalRoot=document.getElementById('modalRoot');
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const skill=id=>skills.find(item=>item.id===id);
-const notify=message=>{const toast=document.getElementById('toast');toast.textContent=message;toast.className='toast-visible';clearTimeout(toast._timer);toast._timer=setTimeout(()=>toast.className='',3500)};
-let syncTimer,searchTimer;
+const teaches=()=>['tutor','both'].includes(state.role);
+const rupees=value=>'₹'+Number(value).toLocaleString('en-IN');
+const clock=seconds=>{const s=Math.max(0,Math.round(Number(seconds)||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function timeAgo(at){
+ const minutes=Math.max(0,Math.round((Date.now()-Number(at))/60000));
+ if(minutes<1)return 'just now';
+ if(minutes<60)return minutes+' min ago';
+ if(minutes<1440)return Math.floor(minutes/60)+' h ago';
+ return Math.floor(minutes/1440)+' d ago';
+}
+const tint=item=>`--tint:${item.color};--ink:${item.ink}`;
+const skillTile=(item,size=22)=>`<span class="tile" style="${tint(item)}">${glyph(item.glyph,size)}</span>`;
+const initials=name=>String(name||'').trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'?';
+function avatar(name){
+ const code=[...String(name||'')].reduce((sum,char)=>sum+char.charCodeAt(0),0);
+ return `<span class="avatar" style="${tint(skills[code%6])}" aria-hidden="true">${esc(initials(name))}</span>`;
+}
+function notify(message){
+ const toast=document.getElementById('toast');toast.textContent=message;toast.className='show';
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>toast.className='',3500);
+}
 async function saveNow(){
  if(!storageKey)throw Error('Sign in to save changes');
  clearTimeout(syncTimer);
@@ -29,65 +53,142 @@ function save(){
  clearTimeout(syncTimer);
  syncTimer=setTimeout(()=>saveNow().catch(error=>notify(error.status===400?error.message:'Could not save to your account. Please retry.')),500);
 }
-function openModal(html){modalRoot.innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;modalRoot.querySelector('.close')?.focus()}
-function closeModal(){modalRoot.innerHTML='';const video=document.querySelector('.reel-item.active video');if(video&&!reelPausedId)video.play().catch(()=>{})}
-function goalModal(){
- openModal(`<div class="modal-header"><div><h2>Choose your interests</h2><p>Videos about your interests appear first.</p></div><button class="close" data-action="close-modal" aria-label="Close">×</button></div><div class="goal-choices">${skills.map(item=>`<button type="button" class="chip ${state.goals.includes(item.id)?'active':''}" data-toggle-goal="${item.id}" aria-pressed="${state.goals.includes(item.id)}">${item.icon} ${item.name}</button>`).join('')}</div><button class="btn orange" data-action="close-modal">Done</button>`);
+
+/* Sheets */
+const sheetHeader=title=>`<div class="modal-header"><h2 id="sheetTitle">${title}</h2><button class="icon-btn close" data-action="close-modal" aria-label="Close">${glyph('x')}</button></div>`;
+let sheetOpener;
+function openModal(html){
+ if(!modalRoot.firstChild)sheetOpener=document.activeElement;
+ modalRoot.innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">${html}</div></div>`;
+ document.body.classList.add('sheet-open');
+ modalRoot.querySelector('.modal').focus({preventScroll:true});syncChrome();
 }
-function networkPage(){return `<div class="page-head"><div><div class="eyebrow">YOUR COMMUNITY</div><h1>My network</h1><p>Connect with members and share their videos.</p></div></div><div class="card profile-panel"><h2>Learn together</h2><p>Invite someone using their COSKI account email. Once they accept, you can send videos to them from the feed.</p><button class="btn orange" data-network>Open connections and inbox</button></div>`}
+function closeModal(force=false){
+ if(!modalRoot.firstChild)return;
+ if(!force&&modalRoot.querySelector('[data-draft]')&&!confirm('Discard this video?'))return;
+ modalRoot.innerHTML='';document.body.classList.remove('sheet-open');
+ if(sheetOpener?.isConnected)sheetOpener.focus({preventScroll:true});
+ resumeReel();syncChrome();
+}
+function joinSheet(reason){
+ openModal(sheetHeader('Join COSKI')+`<p>${esc(reason)}</p><div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>`);
+}
+function goalModal(){
+ openModal(sheetHeader('What do you want to learn?')+`<p>Videos about these skills appear first.</p><div class="chips wrap">${skills.map(item=>`<button type="button" class="chip" data-toggle-goal="${item.id}" aria-pressed="${state.goals.includes(item.id)}">${glyph(item.glyph,18)}${item.name}</button>`).join('')}</div><button class="btn primary wide" data-action="close-modal">Done</button>`);
+}
+
+/* Pages */
+const learnTabs=()=>`<div class="segments" role="group" aria-label="Learn">${[['explore','Skills'],['courses','Courses'],['tutors','Tutors']].map(([id,name])=>`<button data-page="${id}" aria-pressed="${page===id}">${name}</button>`).join('')}</div>`;
+const emptyState=(title,text,action='')=>`<div class="empty"><h2>${title}</h2><p>${text}</p>${action}</div>`;
 async function loadTutors(){
  if(tutorsLoading)return;
  tutorsLoading=true;tutorsError='';
  try{const response=await fetch('/api/tutors');if(!response.ok)throw Error();tutorDirectory=(await response.json()).tutors||[]}
- catch{tutorsError='Could not load tutor profiles.'}
+ catch{tutorsError='Tutors could not load.'}
  finally{tutorsLoading=false;if(page==='tutors')render()}
 }
 function tutorsPage(){
- const list=tutorDirectory.filter(tutor=>!query||`${tutor.name} ${tutor.headline} ${tutor.about} ${skill(tutor.skill)?.name||''}`.toLowerCase().includes(query));
- return `<div class="page-head"><div><div class="eyebrow">TEACHING COMMUNITY</div><h1>Find a tutor</h1><p>Profiles written by COSKI members who teach.</p></div></div>${tutorsError?`<div class="empty">${tutorsError}<p><button class="btn light" data-retry-tutors>Retry</button></p></div>`:list.length?`<div class="grid tutor-grid">${list.map(tutor=>`<article class="card person-card"><div class="person-top"><div class="avatar">${esc(tutor.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase())}</div><div><h3>${esc(tutor.name)}</h3><p>${esc(skill(tutor.skill)?.name||'Skill tutor')}</p></div></div><h3>${esc(tutor.headline)}</h3><p class="person-bio">${esc(tutor.about||tutor.bio)}</p>${tutor.price?`<strong>$${Number(tutor.price)} / session</strong>`:''}</article>`).join('')}</div>`:`<div class="empty"><strong>${tutorsLoading?'Loading tutor profiles…':'No tutor profiles yet'}</strong>Tutors who complete their teaching profile will appear here.</div>`}`;
+ const cards=tutorDirectory.map(tutor=>{
+  const topic=skill(tutor.skill)||skill('other');
+  return `<article class="person"><div class="person-top">${avatar(tutor.name)}<div><h2>${esc(tutor.name)}</h2><p>${esc(topic.name)}</p></div>${tutor.price?`<strong>${rupees(tutor.price)}<small>per session</small></strong>`:''}</div><h3>${esc(tutor.headline)}</h3><p>${esc(tutor.about||tutor.bio)}</p></article>`;
+ }).join('');
+ const invite=teaches()?'<button class="btn primary" data-page="studio">Write your tutor profile</button>':'';
+ return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}${tutorsError?emptyState(tutorsError,'Check your connection and try again.','<button class="btn" data-retry-tutors>Try again</button>'):cards?`<p class="lead">Booking and payments are not available yet.</p><div class="people">${cards}</div>`:tutorsLoading?'<p class="lead">Loading tutors…</p>':emptyState('No tutors yet','Tutors appear here once they write a profile.',invite)}`;
 }
 function studioPage(){
  const offer=state.tutorProfile||{};
- return `<div class="page-head"><div><div class="eyebrow">YOUR TEACHING SPACE</div><h1>Tutor Studio</h1><p>Write your own lesson offer so learners can find you.</p></div></div><form id="tutorProfileForm" class="card profile-panel"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (USD)</label><input id="teachPrice" name="price" type="number" min="1" max="1000" value="${Number(offer.price)||''}" required><label for="teachHeadline">Teaching headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="What do you teach?" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="Describe your experience and approach">${esc(offer.about||'')}</textarea><button class="btn orange" type="submit">Publish tutor profile</button><p class="mini-note">Your profile appears in Find Tutors after you save it. Payments and bookings are not available yet.</p></form><p><button class="btn light" data-page="courses">Create a course listing</button> <button class="btn light" data-create>Post a lesson video</button></p>`;
+ return `<div class="page-head"><h1>Tutor profile</h1><p>This is what learners see under Tutors.</p></div><form id="tutorProfileForm" class="form"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (₹)</label><input id="teachPrice" name="price" type="number" inputmode="numeric" min="1" max="100000" value="${Number(offer.price)||''}" required><label for="teachHeadline">Headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="Chess for complete beginners" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="What will a learner be able to do after a few sessions?">${esc(offer.about||'')}</textarea><button class="btn primary" type="submit">Save tutor profile</button><p class="hint">Payments and bookings are not available yet.</p></form><div class="rows"><button data-page="courses">${glyph('graduation-cap')}<span>Your courses</span>${glyph('chevron-right')}</button></div>`;
 }
-function editProfilePage(){
- return `<div class="page-head"><div><div class="eyebrow">YOUR STORY</div><h1>Your profile</h1><p>Tell members what you are learning or teaching.</p></div></div><form id="profileForm" class="card profile-panel"><label for="profileName">Your name</label><input id="profileName" name="name" maxlength="60" value="${esc(state.name)}" required><label for="profileBio">About you</label><textarea id="profileBio" name="bio" maxlength="220" placeholder="What are you learning?">${esc(state.bio)}</textarea><label for="profileRole">How you use COSKI</label><select id="profileRole" name="role"><option value="learner" ${state.role==='learner'?'selected':''}>Learner</option><option value="tutor" ${state.role==='tutor'?'selected':''}>Tutor</option><option value="both" ${state.role==='both'?'selected':''}>Learner and tutor</option></select><label>Interests</label><div class="tags">${state.goals.length?state.goals.map(id=>`<span>${esc(skill(id)?.name||id)}</span>`).join(''):'<span>Choose your interests</span>'}</div><button type="button" class="btn light" data-action="goal-modal">Edit interests</button><p><button class="btn orange" type="submit">Save profile</button></p><p><a href="/privacy.html">Privacy and community rules</a> · <a href="/privacy.html#delete">Request account deletion</a></p>${state.blockedCreators?.length?'<button type="button" class="text-link" id="unblockCreators">Unblock video creators</button>':''}<p><a class="small-link" href="/" data-logout target="_top">Log out</a></p></form>`;
+function editProfileForm(){
+ return `<form id="profileForm" class="form"><label for="profileName">Your name</label><input id="profileName" name="name" maxlength="60" autocomplete="name" value="${esc(state.name)}" required><label for="profileBio">About you</label><textarea id="profileBio" name="bio" maxlength="220" placeholder="What are you learning or teaching?">${esc(state.bio)}</textarea><label for="profileRole">How you use COSKI</label><select id="profileRole" name="role"><option value="learner" ${state.role==='learner'?'selected':''}>I’m here to learn</option><option value="tutor" ${state.role==='tutor'?'selected':''}>I’m here to teach</option><option value="both" ${state.role==='both'?'selected':''}>Both</option></select><button class="btn primary" type="submit">Save profile</button></form>`;
 }
 function profilePage(){
- if(!['tutor','both'].includes(state.role))return editProfilePage();
- return tutorDashboard();
+ const guest=!storageKey;
+ if(guest)return `<div class="page-head"><h1>Profile</h1></div>${emptyState('You’re browsing as a guest','Join to post videos, comment and connect with other learners.','<div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>')}<div class="rows"><a href="/privacy.html">${glyph('shield-check')}<span>Privacy and community rules</span>${glyph('chevron-right')}</a></div>`;
+ const row=(attrs,icon,text,note='')=>`<button ${attrs}>${glyph(icon)}<span>${text}</span>${note?`<small>${note}</small>`:''}${glyph('chevron-right')}</button>`;
+ return `<div class="me"><span class="avatar own">${esc(initials(state.name))}</span><div><h1>${esc(state.name)}</h1><p>${teaches()&&state.tutorProfile?.headline?esc(state.tutorProfile.headline):state.role==='both'?'Learner and tutor':state.role==='tutor'?'Tutor':'Learner'}</p></div></div>${state.bio?`<p class="lead">${esc(state.bio)}</p>`:''}
+ <div class="rows">${row('id="myVideos"','clapperboard','My videos')}${row('data-action="goal-modal"','target','Skills I want to learn',state.goals.length||'')}${row('data-page="network"','inbox','Inbox and connections')}${teaches()?row('data-page="studio"','presentation','Tutor profile'):''}${row('id="reviewVideos"'+(videoPermissions?.reviewer?'':' hidden'),'shield-check','Review uploads')}</div>
+ ${teaches()?tutorDashboard()+`<details class="publish"><summary>${glyph('pencil')}Edit profile</summary>${editProfileForm()}</details>`:'<h2 class="section">Edit profile</h2>'+editProfileForm()}
+ <div class="rows quiet">${state.blockedCreators?.length?`<button id="unblockCreators">${glyph('eye-off')}<span>Unblock all hidden creators</span></button>`:''}<a href="/privacy.html">${glyph('shield-check')}<span>Privacy and community rules</span></a><a href="/privacy.html#delete">${glyph('trash')}<span>Delete my account</span></a><a href="/" data-logout target="_top">${glyph('log-out')}<span>Log out</span></a></div>`;
 }
+
+/* Rendering and navigation */
 function render(){
  reelFeedCleanup();if(page!=='shorts')reelPausedId=null;
- document.body.classList.toggle('reels-active',page==='shorts');window.CoskiApp?.setReelMode(page==='shorts');
- document.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+ document.body.dataset.view=page;
+ document.querySelectorAll('.side-nav [data-page],.dock [data-page]').forEach(button=>{
+  const on=button.dataset.page===page||(button.dataset.group==='learn'&&['courses','tutors'].includes(page));
+  button.classList.toggle('active',on);on?button.setAttribute('aria-current','page'):button.removeAttribute('aria-current');
+ });
  document.getElementById('sideName').textContent=state.name||'Your profile';
- document.getElementById('sideRole').textContent=state.role==='both'?'Learner & tutor':state.role==='tutor'?'Tutor account':'Learner account';
- document.getElementById('studioNav').hidden=!['tutor','both'].includes(state.role);
+ document.getElementById('sideRole').textContent=state.role==='both'?'Learner and tutor':state.role==='tutor'?'Tutor':'Learner';
+ document.getElementById('studioNav').hidden=!teaches();
  const views={home:homePage,shorts:shortsPage,courses:coursesPage,explore:explorePage,tutors:tutorsPage,network:networkPage,studio:studioPage,profile:profilePage};
- app.innerHTML=(views[page]||homePage)();bindDiscovery();
- if(page==='profile' && document.querySelector('#tutorMetrics'))loadTutorMetrics();
+ app.innerHTML=(views[page]||homePage)();
+ document.querySelectorAll('.own').forEach(el=>el.textContent=initials(state.name));
+ if(page==='shorts')bindReelFeed();else loadCovers();
+ if(page==='profile'&&storageKey&&teaches())loadTutorMetrics();
+ syncChrome();
 }
-function go(next){
+// Tells the Android app which colours belong behind the status and navigation bars.
+function syncChrome(){
+ const reels=page==='shorts'&&innerWidth<=850,sheet=Boolean(modalRoot.firstChild);
+ const native=window.CoskiApp;if(!native)return;
+ if(native.chrome)native.chrome(reels?'#080f1c':sheet?'#606872':'#ffffff',reels&&!sheet?'#080f1c':'#ffffff',reels);
+ else native.setReelMode?.(reels);
+}
+function openPage(next){
  clearTimeout(searchTimer);
- page=next;filter=['home','shorts'].includes(next)?'For you':'All';query='';shortIndex=0;
- document.getElementById('globalSearch').value='';document.querySelector('.sidebar').classList.remove('open');
+ page=pages.includes(next)?next:'home';filter=['home','shorts'].includes(page)?'For you':'All';query='';shortIndex=0;
+ document.getElementById('globalSearch').value='';document.body.classList.remove('searching');
  render();window.scrollTo(0,0);
- if(next==='courses')loadCourseCatalog();
- if(next==='tutors')loadTutors();
+ if(page==='courses')loadCourseCatalog();
+ if(page==='tutors')loadTutors();
+ if(page==='network')loadNetwork();
+}
+const pageUrl=id=>location.pathname+location.search+(id==='home'?'':'#'+id);
+// Every page is a history entry, so Back returns to the previous page instead of leaving COSKI.
+function go(next){
+ if(next===page){
+  if(['home','shorts'].includes(next)&&!query){window.scrollTo({top:0,behavior:'smooth'});loadCommunityVideos()}
+  if(next!=='shorts'&&query)openPage(next);
+  return;
+ }
+ history.replaceState({...history.state,y:window.scrollY},'');
+ history.pushState({},'',pageUrl(next));openPage(next);
+}
+let skipPop=false;
+addEventListener('popstate',()=>{
+ if(skipPop){skipPop=false;return}
+ if(modalRoot.firstChild){skipPop=true;history.forward();closeModal();return}
+ openPage(location.hash.slice(1)||'home');window.scrollTo(0,history.state?.y||0);
+});
+// The Android Back button asks this first. True means COSKI handled it.
+window.coskiBack=()=>{
+ if(modalRoot.firstChild){closeModal();return true}
+ if(document.body.classList.contains('searching')){openPage('home');return true}
+ return false;
+};
+function openReels(id,topic){
+ if(topic)filter=topic;
+ const list=feedItems(),index=id?list.findIndex(video=>video.id===id):0;
+ if(index<0)return;
+ history.replaceState({...history.state,y:window.scrollY},'');history.pushState({},'',pageUrl('shorts'));
+ page='shorts';shortIndex=index;document.body.classList.remove('searching');render();window.scrollTo(0,0);
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest('button,[data-short]');
  if(!button){if(event.target.id==='backdrop')closeModal();return}
  const data=button.dataset;
  if(data.page){go(data.page);return}
- if(data.short){const index=feedItems().findIndex(video=>video.id===data.short);if(index>=0){page='shorts';shortIndex=index;render()}return}
+ if(data.short){openReels(data.short);return}
  if(data.filter){filter=data.filter;shortIndex=0;render();return}
- if(data.skill){page='shorts';filter=data.skill;shortIndex=0;render();return}
- if(data.toggleGoal){state.goals=state.goals.includes(data.toggleGoal)?state.goals.filter(id=>id!==data.toggleGoal):[...state.goals,data.toggleGoal];save();render();goalModal();return}
+ if(data.skill){openReels('',data.skill);return}
+ if(data.toggleGoal){state.goals=state.goals.includes(data.toggleGoal)?state.goals.filter(id=>id!==data.toggleGoal):[...state.goals,data.toggleGoal];save();button.setAttribute('aria-pressed',state.goals.includes(data.toggleGoal));return}
  if(data.action==='goal-modal'){goalModal();return}
- if(data.action==='close-modal'){closeModal();return}
- if(button.id==='unblockCreators'&&confirm('Unblock all creators?')){state.blockedCreators=[];save();render();return}
+ if(data.action==='close-modal'){const goals=modalRoot.querySelector('[data-toggle-goal]');closeModal();if(goals&&page!=='shorts')render();return}
+ if(button.id==='unblockCreators'&&confirm('Show videos from every hidden creator again?')){state.blockedCreators=[];save();render();return}
+ if(button.id==='openSearch'){document.body.classList.add('searching');document.getElementById('globalSearch').focus();return}
  if(button.hasAttribute('data-retry-tutors'))loadTutors();
 });
 document.addEventListener('submit',async event=>{
@@ -95,46 +196,62 @@ document.addEventListener('submit',async event=>{
   event.preventDefault();const data=new FormData(event.target);
   const {name,bio,role}=state;
   state.name=String(data.get('name')).trim();state.bio=String(data.get('bio')).trim();state.role=String(data.get('role'));
-  if(!storageKey)return notify('Sign in to save your profile.');
   try{await saveNow();render();notify('Profile saved')}catch(error){Object.assign(state,{name,bio,role});notify(error.message)}
  }
  if(event.target.id==='tutorProfileForm'){
   event.preventDefault();const data=new FormData(event.target);
-  if(!['tutor','both'].includes(state.role))return notify('Choose Tutor in your profile first.');
+  if(!teaches())return notify('Choose “I’m here to teach” in your profile first.');
   const previous=state.tutorProfile;
   state.tutorProfile={skill:String(data.get('skill')),price:Number(data.get('price')),headline:String(data.get('headline')).trim(),about:String(data.get('about')).trim()};
-  try{await saveNow();render();loadTutors();notify('Tutor profile published')}catch(error){state.tutorProfile=previous;notify(error.message)}
+  try{await saveNow();render();loadTutors();notify('Tutor profile saved')}catch(error){state.tutorProfile=previous;notify(error.message)}
  }
 });
 document.getElementById('globalSearch').addEventListener('input',event=>{
  const value=event.target.value.trim().toLowerCase();
  clearTimeout(searchTimer);
- searchTimer=setTimeout(()=>{page='home';filter='All';query=value;render()},250);
+ searchTimer=setTimeout(()=>{
+  if(page!=='home'){history.pushState({},'',pageUrl('home'));page='home'}
+  filter='All';query=value;render();
+ },250);
 });
-document.getElementById('menuToggle').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
-document.getElementById('openGoal').onclick=goalModal;
-document.getElementById('openProfile').onclick=()=>go('profile');
-document.getElementById('editProfileSide').onclick=()=>go('profile');
-document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.getElementById('globalSearch').focus()}if(event.key==='Escape')closeModal()});
-app.innerHTML='<div class="empty">Loading COSKI…</div>';
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.getElementById('globalSearch').focus()}
+ if(event.key==='Escape'){if(modalRoot.firstChild)closeModal();else document.body.classList.remove('searching')}
+ // Keep keyboard focus inside an open sheet.
+ const modal=modalRoot.querySelector('.modal');
+ if(event.key==='Tab'&&modal){
+  const items=[...modal.querySelectorAll('a[href],button,input,select,textarea,video[controls]')].filter(el=>!el.disabled&&el.offsetParent);
+  const first=items[0],last=items[items.length-1],active=document.activeElement;
+  if(!items.length)event.preventDefault();
+  else if(event.shiftKey&&(active===first||active===modal)){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&(active===last||!modal.contains(active))){event.preventDefault();first.focus()}
+ }
+});
+// The bottom tabs would sit on top of the phone keyboard, so hide them while typing.
+const typing=el=>el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea');
+document.addEventListener('focusin',event=>document.body.classList.toggle('typing',typing(event.target)));
+document.addEventListener('focusout',()=>setTimeout(()=>document.body.classList.toggle('typing',typing(document.activeElement)),0));
+addEventListener('offline',()=>notify('You’re offline. Videos may not load.'));
+addEventListener('resize',syncChrome);
+
 async function hydrateFromServer(){
- if(new URLSearchParams(location.search).get('demo')==='1'){
-  state.name='Guest';
-  const exit=document.querySelector('.logout-link');exit.textContent='Join COSKI';exit.href='./signup.html';exit.removeAttribute('data-logout');
-  const banner=document.createElement('div');banner.className='demo-banner';banner.textContent='Browse videos shared by COSKI members. Sign in to post, like, comment or connect.';document.querySelector('.topbar').after(banner);
-  render();loadCommunityVideos();return;
+ page=pages.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ if(isGuest()){
+  state.name='Guest';document.querySelector('.join-link').hidden=false;
+  openPage(page);loadCommunityVideos();return;
  }
  try{
   const response=await fetch('/api/profile');if(response.status===401){
    const shared=new URLSearchParams(location.search).get('video');
    location.replace(shared?'/portal.html?demo=1&video='+encodeURIComponent(shared):'/signin.html');return;
-  }if(!response.ok)throw Error();
+  }
+  if(!response.ok)throw Error();
   const data=await response.json();if(!data.profile||!data.account?.id)throw Error();
   storageKey='coski-profile-'+data.account.id;state={...state,...data.profile,accountEmail:data.account.id.replace(/^email:/,'')};
   let signup={};try{signup=JSON.parse(sessionStorage.getItem('coski-signup')||'{}')}catch{}
   // Sign-up choices apply to new accounts only; returning members keep their saved profile.
-  const joined=signup.name&&['learner','tutor','both'].includes(signup.role);
-  if(joined&&(data.firstLogin||signup.isNew)){
+  const joined=signup.name&&['learner','tutor','both'].includes(signup.role),isNew=data.firstLogin||signup.isNew;
+  if(joined&&isNew){
    sessionStorage.setItem('coski-signup',JSON.stringify({...signup,isNew:true}));
    const name=state.name;
    state.name=String(signup.name).trim().slice(0,60);state.role=signup.role;
@@ -142,7 +259,15 @@ async function hydrateFromServer(){
   }else if(joined)notify('Welcome back. We kept your existing profile.');
   sessionStorage.removeItem('coski-signup');
   if(data.firstLogin&&!joined){page='profile';notify('Choose the name other members will see.')}
-  render();loadCommunityVideos();
- }catch{app.innerHTML='<div class="empty">Could not load your account. Refresh to try again.</div>';notify('Your profile is unavailable.')}
+  openPage(page);loadCommunityVideos();refreshInbox();
+  if(joined&&isNew)goalModal();
+ }catch{app.innerHTML=emptyState('COSKI could not load','Check your connection and try again.','<button class="btn primary" onclick="location.reload()">Try again</button>')}
+ finally{window.CoskiApp?.ready?.()}
 }
-hydrateFromServer().then(openSharedLesson).then(()=>{if(storageKey)loadReviewAccess()});
+function startPortal(){
+ document.querySelectorAll('[data-icon]').forEach(icon=>icon.outerHTML=glyph(icon.dataset.icon,22));
+ if(appShell)document.documentElement.classList.add('in-app');
+ if(appShell===1)document.documentElement.classList.add('app-header');
+ app.innerHTML='<div class="loading" role="status" aria-label="Loading"><span class="ring"></span></div>';
+ hydrateFromServer().then(openSharedLesson).then(()=>{window.CoskiApp?.ready?.();if(storageKey)loadReviewAccess()});
+}

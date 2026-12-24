@@ -1,0 +1,33 @@
+/* Sign-in and sign-up */
+:root{--navy:#14263e;--coral:#ff8058;--sky:#def3ff;--slate:#4d6178;--wash:#f2f6fa;font-family:'DM Sans',system-ui,sans-serif;font-size:16px;line-height:1.45;color:var(--navy);background:#fff;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(300px,42%) 1fr}
+h1,p{margin:0}h1{font:700 32px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.03em;margin-bottom:22px}
+a,.link{color:#a83710;font-weight:700}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.band{position:relative;overflow:hidden;padding:44px;background:var(--navy);color:#c9d6e4}
+.band img{display:block;filter:brightness(0) invert(1)}.band p{position:relative;margin-top:12px;font-size:17px}
+/* The play-button O from the logo, enlarged. */
+.big-ring{position:absolute;right:-90px;bottom:-90px;width:420px;height:420px;border-radius:50%;border:78px solid var(--sky)}
+.big-ring::before{content:'';position:absolute;left:50%;top:50%;transform:translate(-36%,-50%);border:solid transparent;border-width:52px 0 52px 84px;border-left-color:var(--coral)}
+main{width:min(100% - 40px,400px);margin:auto;padding:32px 0}
+form{display:grid;gap:9px}label,legend{font-weight:700}
+input:not([type=radio]){width:100%;height:52px;padding:0 15px;border:1.5px solid #b9c7d5;border-radius:12px;background:#fff}
+input::placeholder{color:#66788c;opacity:1}
+input:not([type=radio]):focus{border-color:var(--navy);outline:0;box-shadow:0 0 0 1px var(--navy)}
+main>input{margin:9px 0 20px}
+.btn{min-height:52px;border:0;border-radius:12px;background:var(--coral);font-weight:700;cursor:pointer;margin-top:5px}.btn:disabled{opacity:.6}
+.link{justify-self:start;padding:6px 0;border:0;background:none;text-decoration:underline;cursor:pointer}.link:disabled{color:var(--slate);text-decoration:none;cursor:default}
+.code{font-size:26px!important;font-weight:700;letter-spacing:.32em;font-variant-numeric:tabular-nums}
+fieldset{margin:0 0 20px;padding:0;border:0}legend{margin-bottom:9px;padding:0}
+.roles{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--wash)}.roles label{flex:1;display:grid;place-items:center;min-height:46px;border-radius:11px;color:var(--slate);cursor:pointer}
+.roles input{position:absolute;opacity:0}.roles label:has(:checked){background:var(--navy);color:#fff}.roles label:has(:focus-visible){outline:3px solid var(--coral);outline-offset:2px}
+#googleButton{min-height:44px;display:grid;place-items:center}.or{margin:14px 0;color:var(--slate);text-align:center}
+.status{margin-top:12px;font-weight:600}.status:empty{display:none}.status.bad{color:#9b2c08}
+.switch{margin-top:18px}.fine{margin-top:26px;font-size:14px}.fine a{color:var(--slate);font-weight:500}
+@media(max-width:760px){
+ body{display:block}
+ .band{padding:calc(22px + max(env(safe-area-inset-top),var(--app-top,0px))) 20px 24px}.band p{font-size:15px;margin-top:8px}
+ .big-ring{width:168px;height:168px;right:-34px;bottom:-52px;border-width:31px}.big-ring::before{border-width:21px 0 21px 34px}
+ main{padding:24px 0 36px}h1{font-size:28px;margin-bottom:18px}fieldset{margin-bottom:16px}main>input{margin-bottom:16px}
+}
