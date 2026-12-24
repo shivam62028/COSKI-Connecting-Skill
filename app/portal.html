@@ -2,47 +2,56 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c31">
-  <meta name="description" content="Discover videos made by COSKI members, find tutors, and share what you know.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Watch short skill videos made by COSKI members, find tutors, and share what you know.">
+  <meta property="og:title" content="COSKI: learn a skill, share a skill">
+  <meta property="og:description" content="Short skill videos made by people who want to teach you something.">
+  <meta property="og:image" content="https://coski-azure.vercel.app/coski-share.png">
   <link rel="icon" type="image/svg+xml" href="./coski-mark.svg?v=3"><link rel="apple-touch-icon" href="./coski-touch.png">
-  <title>COSKI — Learn, connect, prove</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
-<link rel="stylesheet" href="./discover.css"></head>
+  <title>COSKI</title>
+  <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fonts.css"><link rel="stylesheet" href="./portal.css">
+</head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="./index.html"><span><img class="coski-name" src="./coski-wordmark.svg?v=3" width="98" height="23" alt="COSKI"><small>CONNECTING SKILLS</small></span></a>
-      <div class="side-label">YOUR SPACE</div>
-      <nav id="sideNav" class="side-nav">
-        <button data-page="home" class="active"><i data-icon="house"></i> Home</button>
-        <button data-page="shorts"><i data-icon="clapperboard"></i> Skill Videos</button>
-        <button data-page="courses"><i data-icon="graduation-cap"></i> Courses</button>
-        <button data-page="explore"><i data-icon="compass"></i> Explore Skills</button>
-        <button data-page="tutors"><i data-icon="contact"></i> Find Tutors</button>
-        <button data-page="network"><i data-icon="users"></i> My Network</button>
-        <button data-page="studio" id="studioNav"><i data-icon="panels-top-left"></i> Tutor Studio</button>
-      <button data-page="profile"><i data-icon="contact"></i>My profile</button></nav>
-      <div class="sidebar-bottom">
-        <div class="help-card" hidden><div class="help-icon">✦</div><strong>Your next skill starts here</strong><p>Pick a goal, learn a little each day, and show what you know.</p><button id="setGoalSide">Set a learning goal</button></div>
-        <div class="side-profile"><div class="avatar own">YOU</div><div><strong id="sideName">Your profile</strong><small id="sideRole">Learner account</small></div><button id="editProfileSide" aria-label="Edit profile">⋯</button></div>
-      </div>
+      <button class="brand" data-page="home" aria-label="COSKI home"><img src="./coski-wordmark.svg?v=3" width="104" height="24" alt="COSKI"></button>
+      <nav class="side-nav">
+        <button data-page="home"><i data-icon="house"></i>Home</button>
+        <button data-page="shorts"><i data-icon="clapperboard"></i>Videos</button>
+        <button data-page="explore"><i data-icon="compass"></i>Skills</button>
+        <button data-page="courses"><i data-icon="graduation-cap"></i>Courses</button>
+        <button data-page="tutors"><i data-icon="users"></i>Tutors</button>
+        <button data-page="network"><i data-icon="inbox"></i>Inbox<span class="badge" data-inbox-count hidden></span></button>
+        <button data-page="studio" id="studioNav"><i data-icon="presentation"></i>Tutor profile</button>
+        <button data-page="profile"><i data-icon="user-round"></i>Profile</button>
+      </nav>
+      <div class="side-profile"><span class="avatar own"></span><div><strong id="sideName">Your profile</strong><small id="sideRole">Learner</small></div></div>
     </aside>
     <div class="main-wrap">
       <header class="topbar">
-        <button class="mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
-        <div class="search-wrap"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search member videos" aria-label="Search COSKI"><kbd>⌘ K</kbd></div>
-        <div class="top-actions"><button class="create" data-create><i data-icon="plus"></i>Create</button><button class="icon-btn" data-network aria-label="Connections and shared videos" title="Connections">◎</button><a class="top-link" href="./index.html">Landing page</a><a class="logout-link" href="/" data-logout target="_top">Log out</a><button id="openGoal" class="icon-btn" aria-label="Learning goals">✧</button><button id="openProfile" class="avatar own" aria-label="Open profile">YOU</button></div>
+        <button class="brand" data-page="home" aria-label="COSKI home"><img src="./coski-wordmark.svg?v=3" width="104" height="24" alt="COSKI"></button>
+        <label class="search"><i data-icon="search"></i><input id="globalSearch" type="search" enterkeyhint="search" placeholder="Search videos" aria-label="Search videos"></label>
+        <div class="top-actions">
+          <button class="icon-btn" id="openSearch" aria-label="Search videos"><i data-icon="search"></i></button>
+          <button class="icon-btn" data-page="network" aria-label="Inbox"><i data-icon="inbox"></i><span class="badge" data-inbox-count hidden></span></button>
+          <a class="join-link" href="./signup.html" hidden>Join</a>
+          <button class="btn primary top-create" data-create><i data-icon="plus"></i>Post a video</button>
+        </div>
       </header>
       <main id="app" tabindex="-1"></main>
     </div>
   </div>
-  <nav class="dock"><button data-page="home"><i data-icon="house"></i>Home</button><button data-page="shorts"><i data-icon="clapperboard"></i>Videos</button><button data-create><i data-icon="plus"></i>Create</button><button data-network><i data-icon="users"></i>Inbox</button><button data-page="profile"><i data-icon="contact"></i>Profile</button></nav><div id="modalRoot"></div>
+  <nav class="dock" aria-label="App sections">
+    <button data-page="home"><i data-icon="house"></i>Home</button>
+    <button data-page="shorts"><i data-icon="clapperboard"></i>Videos</button>
+    <button data-create class="dock-create" aria-label="Post a video"><i data-icon="plus"></i></button>
+    <button data-page="explore" data-group="learn"><i data-icon="compass"></i>Learn</button>
+    <button data-page="profile"><i data-icon="user-round"></i>Profile</button>
+  </nav>
+  <div id="modalRoot"></div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="./community-videos.js"></script><script src="./social.js"></script><script src="./course-catalog.js"></script><script src="./icons.js"></script><script src="./discover.js"></script><script src="./video-review.js"></script><script src="./app.js"></script><script src="./auth-links.js"></script>
+  <script src="./icons.js"></script><script src="./app.js"></script><script src="./community-videos.js"></script><script src="./social.js"></script><script src="./course-catalog.js"></script><script src="./discover.js"></script><script src="./video-review.js"></script><script src="./auth-links.js"></script><script>startPortal();</script>
 </body>
 </html>
-

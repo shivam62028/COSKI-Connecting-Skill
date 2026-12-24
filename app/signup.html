@@ -1,9 +1,25 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="./coski-mark.svg?v=3"><link rel="apple-touch-icon" href="./coski-touch.png"><title>Join COSKI · Choose your role</title><link rel="stylesheet" href="./marketing.css"></head>
-<body class="auth-body"><header class="auth-header"><a class="logo" href="./index.html"><span><img class="coski-name" src="./coski-wordmark.svg?v=3" width="98" height="23" alt="COSKI"><small>CONNECTING SKILLS</small></span></a><a href="./index.html">Back to home</a></header>
-<main class="auth-layout"><div class="auth-aside"><span class="eyebrow light">MAKE IT YOURS</span><h1>A space for<br>every kind of growth.</h1><p>Learn a skill, share one, or do both. COSKI fits your path.</p><div class="auth-illustration"><span>✳</span><span>♧</span><span>✦</span></div></div>
-<div class="auth-content"><div class="auth-card"><img class="auth-symbol" src="./coski-mark.svg?v=3" alt=""><h2>Join COSKI</h2><p>How would you like to use COSKI?</p><div class="role-options"><label><input type="radio" name="role" value="learner"><span class="role-option"><b>✳</b><span><strong>Learn skills</strong><small>Explore lessons, tutors, and people.</small></span></span></label><label><input type="radio" name="role" value="tutor"><span class="role-option"><b>♧</b><span><strong>Teach skills</strong><small>Prepare a profile and offer lessons.</small></span></span></label><label><input type="radio" name="role" value="both"><span class="role-option"><b>✦</b><span><strong>Learn and teach</strong><small>Grow and share what you know.</small></span></span></label></div>
-<label class="auth-label" for="joinName">What should we call you?</label><input class="auth-input" id="joinName" type="text" maxlength="60" placeholder="Your name" autocomplete="name" required><div id="googleButton" class="google-button"></div><div class="auth-separator">OR CONTINUE WITH EMAIL</div>
-<form id="emailForm"><label class="auth-label" for="authEmail">Email address</label><input class="auth-input" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required><button class="button coral auth-primary" id="sendCode" type="submit">Email me a code</button></form>
-<form id="codeForm" hidden><label class="auth-label" for="authCode">Six-digit code</label><input class="auth-input" id="authCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><button class="button dark auth-primary" id="verifyCode" type="submit">Verify and join</button></form>
-<p class="auth-small" id="authStatus" role="status" aria-live="polite"></p><p class="auth-small">COSKI saves your role and progress. Tutor payments are not live yet.</p><p class="auth-small"><a href="/privacy.html">Privacy and community rules</a></p><p class="auth-switch">Already joined? <a href="./signin.html">Sign in</a></p></div></div></main><script src="./auth-ui.js" defer></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#14263e">
+  <link rel="icon" type="image/svg+xml" href="./coski-mark.svg?v=3"><link rel="apple-touch-icon" href="./coski-touch.png">
+  <title>Join COSKI</title>
+  <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fonts.css"><link rel="stylesheet" href="./auth.css">
+</head>
+<body>
+  <header class="band"><a href="./index.html" class="brand"><img src="./coski-wordmark.svg?v=3" width="130" height="30" alt="COSKI"></a><p>Learn a skill. Share a skill.</p><span class="big-ring" aria-hidden="true"></span></header>
+  <main>
+    <h1>Create your account</h1>
+    <fieldset><legend>I want to</legend><div class="roles"><label><input type="radio" name="role" value="learner"><span>Learn</span></label><label><input type="radio" name="role" value="tutor"><span>Teach</span></label><label><input type="radio" name="role" value="both"><span>Both</span></label></div></fieldset>
+    <label for="joinName">Your name</label><input id="joinName" type="text" maxlength="60" placeholder="What other members will see" autocomplete="name" required>
+    <div id="googleArea"><div id="googleButton"></div><p class="or">or use your email</p></div>
+    <form id="emailForm"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="you@example.com" required><button class="btn" id="sendCode" type="submit">Email me a code</button></form>
+    <form id="codeForm" hidden><p>We sent a six-digit code to <strong id="sentTo"></strong>. <button type="button" class="link" id="changeEmail">Change email</button></p><label for="authCode">Six-digit code</label><input id="authCode" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required><button class="btn" id="verifyCode" type="submit">Create account</button><button type="button" class="link" id="resendCode">Send a new code</button></form>
+    <p class="status" id="authStatus" role="status" aria-live="polite"></p>
+    <p class="switch">Already joined? <a href="./signin.html">Sign in</a></p>
+    <p class="fine"><a href="/privacy.html">Privacy and community rules</a></p>
+  </main>
+  <script src="./auth-ui.js" defer></script>
+</body>
+</html>

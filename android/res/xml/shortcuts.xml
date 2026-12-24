@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="videos" android:icon="@mipmap/icon" android:shortcutShortLabel="@string/shortcut_videos">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="in.coski.learn" android:targetClass="in.coski.learn.MainActivity" android:data="https://coski-azure.vercel.app/portal.html#shorts"/>
+    </shortcut>
+    <shortcut android:shortcutId="learn" android:icon="@mipmap/icon" android:shortcutShortLabel="@string/shortcut_learn">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="in.coski.learn" android:targetClass="in.coski.learn.MainActivity" android:data="https://coski-azure.vercel.app/portal.html#explore"/>
+    </shortcut>
+    <shortcut android:shortcutId="inbox" android:icon="@mipmap/icon" android:shortcutShortLabel="@string/shortcut_inbox">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="in.coski.learn" android:targetClass="in.coski.learn.MainActivity" android:data="https://coski-azure.vercel.app/portal.html#network"/>
+    </shortcut>
+</shortcuts>

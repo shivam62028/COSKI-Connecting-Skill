@@ -10,7 +10,6 @@ function showReviewAccess(){
  if(button)button.hidden=!videoPermissions?.reviewer;
 }
 async function loadReviewAccess(){
- if(new URLSearchParams(location.search).get('demo')==='1')return;
  try{
   videoPermissions=await moderation('permissions');
   showReviewAccess();
@@ -19,18 +18,15 @@ async function loadReviewAccess(){
 function reasonMenu(){
  return `<select name="reason" required aria-label="Reason"><option value="">Choose a reason</option>${videoPermissions.reasons.map(r=>`<option>${esc(r)}</option>`).join('')}</select>`;
 }
-function reviewHeader(title){
- return `<div class="modal-header"><h2>${title}</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div>`;
-}
 async function showQueue(){
  const {videos}=await moderation('queue');
- openModal(reviewHeader('Video review')+`<div id="reviewList">${videos.map((v,i)=>`
+ openModal(sheetHeader('Video review')+`<div id="reviewList">${videos.map((v,i)=>`
  <article data-index="${i}"><strong>${esc(v.title)}</strong>
  <p>${esc(v.creator)} · ${Math.ceil(v.duration)}s · ${v.status==='scanning'?'Screening in progress':'Needs review'}</p>
  ${v.scan&&v.scan!=='Clear'?`<p>Scanner: ${esc(v.scan)}</p>`:''}
  ${v.report?`<p>Reported for ${esc(v.report)}</p>`:''}
- <button class="btn outline" data-preview>Review</button>
- <form>${reasonMenu()}<button class="btn" type="submit">Reject</button></form></article>`).join('')||'No videos awaiting approval.'}</div>`);
+ <button class="btn" data-preview>Watch and review</button>
+ <form>${reasonMenu()}<button class="btn" type="submit">Reject</button></form></article>`).join('')||'<p>No videos are waiting for review.</p>'}</div>`);
  const list=document.querySelector('#reviewList');
  for(const row of list.querySelectorAll('article')){
   const {id,version}=videos[row.dataset.index];
@@ -46,7 +42,7 @@ async function showQueue(){
     button.outerHTML=`<video controls playsinline preload="metadata" src="${esc(url)}"></video>
     <p>Review the full video, speech, captions, title and creator. Reject sexual content, exploitation, harassment, illegal promotions, fraud and unrelated material. Escalate suspected child abuse without downloading or forwarding it.</p>
     <label><input type="checkbox"> I reviewed this lesson and approve it for COSKI.</label>
-    <button disabled class="btn orange" data-approve>Approve</button>`;
+    <button disabled class="btn primary" data-approve>Approve</button>`;
     const approve=row.querySelector('[data-approve]');
     row.querySelector('input').onchange=e=>approve.disabled=!e.target.checked;
     approve.onclick=()=>applyDecision('approve',{id,checked:true,version});
@@ -57,7 +53,7 @@ async function showQueue(){
 async function applyDecision(action,fields){
  try{
   await moderation(action,fields);
-  closeModal();
+  closeModal(true);
   if(videoLoading)await pendingFeed;
   await loadCommunityVideos();
   if(action!=='report')await showQueue();
@@ -67,11 +63,10 @@ async function applyDecision(action,fields){
 document.addEventListener('click',async e=>{
  const button=e.target.closest('#reviewVideos,[data-report]');
  if(!button)return;
- app.querySelector('video')?.pause();
  try{
   if(button.id==='reviewVideos')return await showQueue();
-  if(!videoPermissions)return notify('Sign in to report a video.');
-  openModal(reviewHeader('Report video')+`<form id="reportVideo">${reasonMenu()}<button class="btn orange">Send report</button></form>`);
+  if(!videoPermissions)return joinSheet('You need an account to report a video.');
+  openModal(sheetHeader('Report video')+`<p>A reviewer will look at it.</p><form id="reportVideo" class="form"><label>Reason${reasonMenu()}</label><button class="btn primary wide">Send report</button></form>`);
   document.querySelector('#reportVideo').onsubmit=event=>{
    event.preventDefault();
    applyDecision('report',{id:button.dataset.report,reason:event.target.elements.reason.value});
