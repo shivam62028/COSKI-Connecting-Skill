@@ -1,9 +1,9 @@
-import { videoHandler } from './src/videos.js';
-import { authHandler } from './src/auth.js';
-import { handler as profileHandler } from './src/profile.js';
-import { courseHandler } from './src/courses.js';
-import { socialHandler } from './src/social.js';
-import { tutorHandler } from './src/tutors.js';
+import { videoHandler } from './_src/videos.js';
+import { authHandler } from './_src/auth.js';
+import { handler as profileHandler } from './_src/profile.js';
+import { courseHandler } from './_src/courses.js';
+import { socialHandler } from './_src/social.js';
+import { tutorHandler } from './_src/tutors.js';
 
 const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, social: socialHandler, tutors: tutorHandler};
 
@@ -20,4 +20,5 @@ export default async function handler(req, res) {
   for (const [key, value] of Object.entries(result.headers || {})) res.setHeader(key, value);
   res.status(result.status || 200).json(result.jsonBody || {});
 }
+
 

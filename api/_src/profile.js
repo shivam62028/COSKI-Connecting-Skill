@@ -1,3 +1,4 @@
+import { tutorInsights } from './tutor-insights.js';
 import { cleanProfile, profileProblem, publicProfile } from './profile-data.js';
 import { originAllowed, profileStore, readSession } from './auth-core.js';
 async function readDocument(db,id) {
@@ -14,6 +15,10 @@ export async function handler(request,context) {
     const db=profileStore();
     const existing=await readDocument(db,identity.id);
     if(request.method==='GET') {
+      if(new URL(request.url).searchParams.get('view')==='insights'){
+        if(!['tutor','both'].includes(existing?.role)) return {status:403,jsonBody:{error:'Tutor account required'}};
+        return {status:200,headers:{'Cache-Control':'private, no-store'},jsonBody:await tutorInsights(identity.id)};
+      }
       if(existing) return {status:200,jsonBody:publicProfile(existing)};
       const initial=cleanProfile({name:identity.accountName,role:'learner',goals:[]},identity);
       try {await db.items.create(initial)} catch(error) {if(error.code!==409&&error.statusCode!==409) throw error}
