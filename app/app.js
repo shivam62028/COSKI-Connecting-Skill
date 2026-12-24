@@ -50,8 +50,12 @@ function studioPage(){
  const offer=state.tutorProfile||{};
  return `<div class="page-head"><div><div class="eyebrow">YOUR TEACHING SPACE</div><h1>Tutor Studio</h1><p>Write your own lesson offer so learners can find you.</p></div></div><form id="tutorProfileForm" class="card profile-panel"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (USD)</label><input id="teachPrice" name="price" type="number" min="1" max="1000" value="${Number(offer.price)||''}" required><label for="teachHeadline">Teaching headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="What do you teach?" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="Describe your experience and approach">${esc(offer.about||'')}</textarea><button class="btn orange" type="submit">Publish tutor profile</button><p class="mini-note">Your profile appears in Find Tutors after you save it. Payments and bookings are not available yet.</p></form><p><button class="btn light" data-page="courses">Create a course listing</button> <button class="btn light" data-create>Post a lesson video</button></p>`;
 }
-function profilePage(){
+function editProfilePage(){
  return `<div class="page-head"><div><div class="eyebrow">YOUR STORY</div><h1>Your profile</h1><p>Tell members what you are learning or teaching.</p></div></div><form id="profileForm" class="card profile-panel"><label for="profileName">Your name</label><input id="profileName" name="name" maxlength="60" value="${esc(state.name)}" required><label for="profileBio">About you</label><textarea id="profileBio" name="bio" maxlength="220" placeholder="What are you learning?">${esc(state.bio)}</textarea><label for="profileRole">How you use COSKI</label><select id="profileRole" name="role"><option value="learner" ${state.role==='learner'?'selected':''}>Learner</option><option value="tutor" ${state.role==='tutor'?'selected':''}>Tutor</option><option value="both" ${state.role==='both'?'selected':''}>Learner and tutor</option></select><label>Interests</label><div class="tags">${state.goals.length?state.goals.map(id=>`<span>${esc(skill(id)?.name||id)}</span>`).join(''):'<span>Choose your interests</span>'}</div><button type="button" class="btn light" data-action="goal-modal">Edit interests</button><p><button class="btn orange" type="submit">Save profile</button></p><p><a href="/privacy.html">Privacy and community rules</a> · <a href="/privacy.html#delete">Request account deletion</a></p>${state.blockedCreators?.length?'<button type="button" class="text-link" id="unblockCreators">Unblock video creators</button>':''}<p><a class="small-link" href="/" data-logout target="_top">Log out</a></p></form>`;
+}
+function profilePage(){
+ if(!['tutor','both'].includes(state.role))return editProfilePage();
+ return tutorDashboard();
 }
 function render(){
  reelFeedCleanup();if(page!=='shorts')reelPausedId=null;
@@ -62,6 +66,7 @@ function render(){
  document.getElementById('studioNav').hidden=!['tutor','both'].includes(state.role);
  const views={home:homePage,shorts:shortsPage,courses:coursesPage,explore:explorePage,tutors:tutorsPage,network:networkPage,studio:studioPage,profile:profilePage};
  app.innerHTML=(views[page]||homePage)();bindDiscovery();
+ if(page==='profile' && document.querySelector('#tutorMetrics'))loadTutorMetrics();
 }
 function go(next){
  clearTimeout(searchTimer);
