@@ -15,3 +15,4 @@ test('blocked public text is reported when it is added',()=>{
  assert.equal(profileProblem(linked,linked),'');
  assert.match(profileProblem(linked,{...linked,role:'learner'}),/lesson description/);
 });
+

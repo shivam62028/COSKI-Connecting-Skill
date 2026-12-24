@@ -16,3 +16,4 @@ test('only complete, low risk scans can publish',()=>{
   assert.equal(finishScan({...video,...change},job),null);
  }
 });
+

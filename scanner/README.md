@@ -7,7 +7,7 @@ This installation uses Python 3.13, av 19.1.0, numpy 2.5.5, pillow 13.0.0, onnxr
 * onnx-community/vit-base-nsfw-detector-ONNX at 4476830a1258e8ae7e9e2899d0df97da9152ec0c, onnx/model_quantized.onnx. Based on AdamCodd/vit-base-nsfw-detector.
 * Systran/faster-whisper-base at ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66, model.bin, config.json, vocabulary.txt and tokenizer.json.
 
-The private Ed25519 seed in worker.key is hex encoded and protected with Windows ConvertFrom-SecureString for this user. Never commit it. To revoke access, remove or rotate the corresponding public key in api/src/scan.js and redeploy. If the computer is lost or compromised, rotate the key immediately.
+The private Ed25519 seed in worker.key is hex encoded and protected with Windows ConvertFrom-SecureString for this user. Never commit it. To revoke access, remove or rotate the corresponding public key in server/scan.js and redeploy. If the computer is lost or compromised, rotate the key immediately.
 
 Only new submissions enter scanning. Previous review decisions, legacy uploads and reports stay under manual control. The server compares the signed result against the private snapshot and requires a complete low-risk verdict. A missing worker leaves uploads private. Scan failures go to review. Reports override automatic approval.
 
@@ -16,3 +16,4 @@ The reviewer account (`coski2025@gmail.com`) can open **Skill Videos → Review 
 Waiting short videos are selected before long course lessons so a backlog of course uploads does not delay new shorts. A lesson already being analyzed runs to completion before the worker picks another video.
 
 The model samples two frames per second. Speech recognition supports English and Hindi for automatic clearance. The transcript is checked for selected restricted phrases and learning cues. Scores and thresholds are heuristics. Test on representative content before scaling. This cannot reliably detect brief inserts, non-verbal audio, exploitation, all illegal content or copyright violations. Continue monitoring reports. Temporary media is removed at normal job exit. Inspect scan-* directories after a forced shutdown.
+

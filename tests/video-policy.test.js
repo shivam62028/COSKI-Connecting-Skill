@@ -44,3 +44,4 @@ test('urgent reports hide a scanner-approved video until a person clears it',()=
  const cleared=decision(held,{...admin,id:'email:'+admin.email},approve);
  assert.equal(decision(cleared,reporter(2),report).status,'published');
 });
+
