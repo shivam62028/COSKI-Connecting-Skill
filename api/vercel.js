@@ -1,9 +1,9 @@
-import { videoHandler } from '../server/videos.js';
-import { authHandler } from '../server/auth.js';
-import { handler as profileHandler } from '../server/profile.js';
-import { courseHandler } from '../server/courses.js';
-import { socialHandler } from '../server/social.js';
-import { tutorHandler } from '../server/tutors.js';
+import { videoHandler } from './_src/videos.js';
+import { authHandler } from './_src/auth.js';
+import { handler as profileHandler } from './_src/profile.js';
+import { courseHandler } from './_src/courses.js';
+import { socialHandler } from './_src/social.js';
+import { tutorHandler } from './_src/tutors.js';
 
 const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, social: socialHandler, tutors: tutorHandler};
 
