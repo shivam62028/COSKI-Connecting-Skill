@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { OAuth2Client } from 'google-auth-library';
-import { authStore, clearSessionCookie, emailAddress, endSession, hash, newSession, originAllowed, readSession } from './auth-core.js';
+import { authStore, claimOtpAttempt, clearSessionCookie, emailAddress, endSession, hash, newSession, originAllowed, readSession } from './auth-core.js';
 
 const json = (status, body, headers = {}) => ({status, jsonBody:body, headers:{'Cache-Control':'no-store',...headers}});
 const otpId = email => `otp:${hash(email)}`;
@@ -57,18 +57,13 @@ async function verifyOtp(input) {
   if (!email || !/^\d{6}$/.test(code)) return json(400,{error:'Enter your email and six-digit code'});
   const store = authStore();
   const id = otpId(email);
-  let record;
-  try { record = (await store.item(id,id).read()).resource; }
-  catch (error) { if (error.code === 404 || error.statusCode === 404) return json(401,{error:'Invalid or expired code'}); throw error; }
-  if (!record || record.expiresAt <= Date.now() || record.attempts >= 5) return json(401,{error:'Invalid or expired code'});
+  const record = await claimOtpAttempt(id);
+  if (!record) return json(401,{error:'Invalid or expired code'});
   const actual = Buffer.from(otpHash(email,code,record.salt),'hex');
   const expected = Buffer.from(record.codeHash,'hex');
-  if (actual.length !== expected.length || !timingSafeEqual(actual,expected)) {
-    record.attempts++;
-    await store.items.upsert(record);
-    return json(401,{error:'Invalid or expired code'});
-  }
-  await store.item(id,id).delete();
+  if (actual.length !== expected.length || !timingSafeEqual(actual,expected)) return json(401,{error:'Invalid or expired code'});
+  try { await store.item(id,id).delete(); }
+  catch (error) { if (error.code === 404 || error.statusCode === 404) return json(401,{error:'Invalid or expired code'}); throw error; }
   const cookie = await newSession(email,email,'email');
   return json(200,{ok:true}, {'Set-Cookie':cookie});
 }

@@ -1,6 +1,7 @@
 import {randomUUID, createHash} from 'node:crypto';
 import {database, readSession, originAllowed, profileStore} from './auth-core.js';
 import {blockedMetadata} from './video-policy.js';
+import {publicName} from './profile-data.js';
 
 const sql=database;
 const result=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
@@ -25,7 +26,7 @@ export async function socialHandler(request,context){
    const counts=await sql()("SELECT doc->>'type' AS type,count(*)::int AS count FROM coski_documents WHERE kind='social' AND doc->>'type' IN ('like','comment') AND doc->>'video'=$1 GROUP BY doc->>'type'",[video]);
    let liked=false;
    if(identity)liked=(await sql()("SELECT 1 FROM coski_documents WHERE kind='social' AND id=$1",['like:'+identity.id+':'+video])).length>0;
-   return result(200,{likes:counts.find(x=>x.type==='like')?.count||0,commentCount:counts.find(x=>x.type==='comment')?.count||0,liked,comments:rows.map(x=>({id:x.id,author:x.author,text:x.text,createdAt:x.createdAt}))});
+   return result(200,{likes:counts.find(x=>x.type==='like')?.count||0,commentCount:counts.find(x=>x.type==='comment')?.count||0,liked,comments:rows.map(x=>({id:x.id,author:publicName(x.author),text:x.text,createdAt:x.createdAt}))});
   }
   if(!identity)return result(401,{error:'Sign in required'});
   const connections=await socialRows("SELECT doc FROM coski_documents WHERE kind='social' AND doc->>'type'='connection' AND (doc->>'from'=$1 OR doc->>'to'=$1) ORDER BY (doc->>'createdAt')::bigint DESC LIMIT 200",[identity.id]);

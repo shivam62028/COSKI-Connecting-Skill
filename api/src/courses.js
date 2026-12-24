@@ -1,13 +1,14 @@
 import { listCourses, database } from './auth-core.js';
 import { blockedMetadata } from './video-policy.js';
+import { publicName } from './profile-data.js';
 
 export async function courseHandler(_request, context) {
     try {
       const resources = await listCourses();
-      const courses = resources.flatMap(profile => (profile.courses || []).filter(course=>!blockedMetadata([course.title,course.description,profile.name].join(' '))).map(course => ({
+      const courses = resources.flatMap(profile => (profile.courses || []).filter(course=>![course.title,course.description,profile.name].some(blockedMetadata)).map(course => ({
         ...course,
         tutorId: profile.id,
-        tutorName: profile.name,
+        tutorName: publicName(profile.name),
         skillChecked: (profile.verifiedSkills || []).includes(course.skill)
       }))).slice(0,100);
       const courseIds=courses.map(course=>course.id);
@@ -21,7 +22,7 @@ export async function courseHandler(_request, context) {
         if(!lessons.has(key))lessons.set(key,[]);
         lessons.get(key).push({id:video.id,title:video.title,duration:video.duration});
       }
-      return {status: 200, jsonBody: {courses:courses.map(course=>({...course,lessons:lessons.get(course.tutorId+':'+course.id)||[]}))}};
+      return {status: 200, jsonBody: {courses:courses.map(({tutorId,...course})=>({...course,lessons:lessons.get(tutorId+':'+course.id)||[]}))}};
     } catch (error) {
       context.error('Course catalog failed', error);
       return {status: 503, jsonBody: {error: 'Course catalog is temporarily unavailable'}};
