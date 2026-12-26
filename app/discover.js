@@ -51,10 +51,21 @@ function homePage(){
  return `${intro}
  <div class="section-title"><div><h2>${query?'Matching videos':'Member videos'}</h2>${query?'':`<p>${state.goals.length?'Your interests appear first.':'Choose interests to shape your feed.'}</p>`}</div>${list.length && !query?'<button class="text-link" data-page="shorts">Open feed →</button>':''}</div>
  <div class="topics">${topics.map(id=>`<button class="chip ${filter===id?'active':''}" data-filter="${id}">${esc(skill(id)?.name||id)}</button>`).join('')}</div>
- ${list.length?`<div class="member-video-grid">${(narrowed?list:list.slice(0,12)).map(videoCard).join('')}</div>${narrowed&&videoHasMore?'<p><button class="btn light" id="loadMoreVideos">Load more videos</button></p>':''}`:`<div class="empty"><strong>${videoLoading?'Loading member videos…':videoFeedError?'Could not load videos':query?'No matching videos':narrowed?'No videos in this topic yet':'No member videos yet'}</strong>${videoFeedError||videoLoading?'':query?'Try another word or topic.':narrowed?'Explore another topic or post the first short.':'Be the first to share something you know.'}${videoLoading?'':`<p>${emptyAction}</p>`}</div>`}`;
+ ${list.length?`<div class="member-video-grid">${(narrowed?list:list.slice(0,12)).map(videoCard).join('')}</div>${narrowed&&videoHasMore?'<p><button class="btn light" id="loadMoreVideos">Load more videos</button></p>':''}`:`<div class="empty"><strong>${videoLoading?'Loading member videos…':videoFeedError||(query?'No matching videos':narrowed?'No videos in this topic yet':'No member videos yet')}</strong>${videoFeedError||videoLoading?'':query?'Try another word or topic.':narrowed?'Explore another topic or post the first short.':'Be the first to share something you know.'}${videoLoading?'':`<p>${emptyAction}</p>`}</div>`}`;
 }
 function explorePage(){
- return `<div class="page-head"><div><div class="eyebrow">YOUR INTERESTS</div><h1>Explore skills</h1><p>Pick a topic to find videos made by members.</p></div><button class="btn dark" data-action="goal-modal">Edit my interests</button></div><div class="grid skill-grid">${skills.map(s=>`<article class="card skill-card"><div class="skill-icon" style="background:${s.color}">${s.icon}</div><h3>${s.name}</h3><p>Videos made by members</p><div class="bottom"><button class="small-link" data-skill="${s.id}">Browse videos →</button></div></article>`).join('')}</div>`;
+ return `<div class="page-head"><div><div class="eyebrow">YOUR INTERESTS</div><h1>Explore skills</h1><p>Pick a topic to find videos made by members.</p>${developmentStatus('Progress tracking, tests and certificates')}</div><button class="btn dark" data-action="goal-modal">Edit my interests</button></div><div class="grid skill-grid">${skills.map(s=>`<article class="card skill-card"><div class="skill-icon" style="background:${s.color}">${s.icon}</div><h3>${s.name}</h3><p>Videos made by members</p><div class="bottom"><button class="small-link" data-skill="${s.id}">Browse videos →</button></div></article>`).join('')}</div>`;
+}
+async function findSharedVideo(id) {
+ if(communityVideos.some(video=>video.id===id))return '';
+ try {
+  const data=await featureRequest('Shared video','/api/videos?video='+encodeURIComponent(id));
+  if(!data.video)return 'This video is no longer available';
+  communityVideos.push(data.video);
+  return '';
+ } catch(error) {
+  return error.status===404 ? 'This video is no longer available' : error.message;
+ }
 }
 async function openSharedLesson(){
  let id=new URLSearchParams(location.search).get('video');
@@ -65,13 +76,11 @@ async function openSharedLesson(){
  }catch{}
  if(!id)return;
  await loadCommunityVideos();
- if(!communityVideos.some(video=>video.id===id)){
-  try{const response=await fetch('/api/videos?video='+encodeURIComponent(id));if(response.ok)communityVideos.push((await response.json()).video)}catch{}
- }
+ const issue=await findSharedVideo(id);
  page='shorts';filter='All';query='';
  const index=feedItems().findIndex(video=>video.id===id);
  shortIndex=Math.max(0,index);render();
- if(index<0)notify('This video is no longer available');
+ if(index<0)notify(issue||'This video is no longer available');
 }
 function bindDiscovery(){
  document.querySelectorAll('.own').forEach(el=>el.textContent=state.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'ME');

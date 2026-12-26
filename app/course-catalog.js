@@ -6,9 +6,9 @@ function coursesPage(){
   const category=skill(course.skill)||skill('other');
   const ownCourse=canTeach&&(state.courses||[]).some(own=>own.id===course.id);
   const lessons=(course.lessons||[]).map((lesson,index)=>`<button class="btn light" type="button" data-course-video="${esc(lesson.id)}">▶ Lesson ${index+1}: ${esc(lesson.title)} · ${Math.ceil(Number(lesson.duration)||0)}s</button>`).join(' ');
-  return `<article class="card course-card"><div class="skill-icon" style="background:${category.color}">${category.icon}</div><span class="eyebrow">${esc(category.name)}</span><h3>${esc(course.title)}</h3><p>${esc(course.description)}</p><div class="course-footer"><span>By ${esc(course.tutorName)}</span><strong>₹${Number(course.price).toLocaleString('en-IN')}</strong></div>${lessons?`<div class="course-lessons"><strong>Video lessons</strong><p>${lessons}</p></div>`:'<p class="mini-note">No video lessons published yet.</p>'}${ownCourse?`<button class="btn outline" type="button" data-add-course-video="${esc(course.id)}">+ Add long video</button>`:''}<p class="mini-note">Video lessons are public after screening. Checkout and enrollment are not available yet.</p></article>`;
+  return `<article class="card course-card"><div class="skill-icon" style="background:${category.color}">${category.icon}</div><span class="eyebrow">${esc(category.name)}</span><h3>${esc(course.title)}</h3><p>${esc(course.description)}</p><div class="course-footer"><span>By ${esc(course.tutorName)}</span><strong>₹${Number(course.price).toLocaleString('en-IN')}</strong></div>${lessons?`<div class="course-lessons"><strong>Video lessons</strong><p>${lessons}</p></div>`:'<p class="mini-note">No video lessons published yet.</p>'}${ownCourse?`<button class="btn outline" type="button" data-add-course-video="${esc(course.id)}">+ Add long video</button>`:''}</article>`;
  }).join('');
- return `<div class="page-head"><div><div class="eyebrow">MADE BY TUTORS</div><h1>Courses</h1><p>Courses and video lessons created by COSKI tutors.</p></div></div>${courseCatalogError?`<div class="empty">${courseCatalogError}<p><button class="btn light" id="retryCourses">Retry</button></p></div>`:`<div class="grid course-grid">${listings||`<div class="empty"><strong>${courseCatalogLoading?'Loading courses…':'No tutor courses yet'}</strong>When a tutor publishes a course, it will appear here.</div>`}</div>`}${canTeach?`<div class="section-title"><div><h2>Publish your course</h2><p>Add a long video lesson now, or add lessons later.</p></div></div>${courseFormMarkup()}`:''}`;
+ return `<div class="page-head"><div><div class="eyebrow">MADE BY TUTORS</div><h1>Courses</h1><p>Watch published lessons for free. Prices are for display only.</p>${developmentStatus('Enrollment and checkout')}</div></div>${courseCatalogError?`<div class="empty">${courseCatalogError}<p><button class="btn light" id="retryCourses">Retry</button></p></div>`:`<div class="grid course-grid">${listings||`<div class="empty"><strong>${courseCatalogLoading?'Loading courses…':'No tutor courses yet'}</strong>When a tutor publishes a course, it will appear here.</div>`}</div>`}${canTeach?`<div class="section-title"><div><h2>Publish your course</h2><p>Add a long video lesson now, or add lessons later.</p></div></div>${courseFormMarkup()}`:''}`;
 }
 
 function courseFormMarkup() {
@@ -21,6 +21,7 @@ function courseFormMarkup() {
     <textarea id="courseDescription" name="description" maxlength="500" required></textarea>
     <label for="coursePrice">Price in INR (enter 0 for a free course)</label>
     <input id="coursePrice" name="price" type="number" min="0" max="100000" step="1" required>
+    ${developmentStatus('Enrollment and checkout')}
     <details class="first-lesson">
     <summary>Add a video lesson (optional)</summary>
     <label for="courseVideoTitle">Lesson title</label>
@@ -31,7 +32,7 @@ function courseFormMarkup() {
     </details>
     <button class="btn orange" type="submit">Publish course</button>
     <p id="courseStatus" role="status"></p>
-    <p class="mini-note">Uploaded lessons are public after screening. Payments and enrollment are not available yet.</p></form>`;
+    <p class="mini-note">Listed prices are for display only. Approved lessons are public and free to watch.</p></form>`;
 }
 
 function openCourseCreator() {
@@ -46,12 +47,12 @@ async function loadCourseCatalog(){
  if(courseCatalogLoading)return;
  courseCatalogLoading=true;courseCatalogError='';
  try{const response=await fetch('/api/courses');if(!response.ok)throw Error();courseCatalog=(await response.json()).courses||[]}
- catch{courseCatalogError='Could not load course listings.'}
+ catch{courseCatalogError='Course listings are temporarily unavailable.'}
  finally{courseCatalogLoading=false;if(page==='courses')render()}
 }
 
 function openCourseLessonForm(course){
- openModal(`<div class="modal-header"><h2>Add a video to ${esc(course.title)}</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><form id="courseLessonForm" class="profile-panel"><label for="lessonTitle">Lesson title</label><input id="lessonTitle" name="title" maxlength="100" required><label for="lessonFile">Long MP4 video, up to 20 minutes and 200 MB</label><input id="lessonFile" name="video" type="file" accept="video/mp4,.mp4" required><label><input type="checkbox" name="rights" value="yes" required> I own this video or have permission to share it.</label><button class="btn orange" type="submit">Upload lesson</button><p role="status"></p><p class="mini-note">The lesson will appear in this course after screening. It will be public; paid enrollment is not available yet.</p></form>`);
+ openModal(`<div class="modal-header"><h2>Add a video to ${esc(course.title)}</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><form id="courseLessonForm" class="profile-panel"><label for="lessonTitle">Lesson title</label><input id="lessonTitle" name="title" maxlength="100" required><label for="lessonFile">Long MP4 video, up to 20 minutes and 200 MB</label><input id="lessonFile" name="video" type="file" accept="video/mp4,.mp4" required><label><input type="checkbox" name="rights" value="yes" required> I own this video or have permission to share it.</label><button class="btn orange" type="submit">Upload lesson</button><p role="status"></p><p class="mini-note">Once approved, this lesson will be public and free to watch.</p>${developmentStatus('Paid enrollment')}</form>`);
  document.getElementById('courseLessonForm').dataset.courseId=course.id;
 }
 
@@ -63,9 +64,9 @@ document.addEventListener('click',async event=>{
  if(!play)return;
  play.disabled=true;
  try{
-  const response=await fetch(`/api/videos?video=${encodeURIComponent(play.dataset.courseVideo)}`);
-  const data=await response.json();if(!response.ok)throw Error(data.error||'Lesson unavailable.');
+  const data=await featureRequest('Lesson playback',`/api/videos?video=${encodeURIComponent(play.dataset.courseVideo)}`);
   openModal(`<div class="modal-header"><h2>${esc(data.video.title)}</h2><button class="close" data-action="close-modal" aria-label="Close">&times;</button></div><video controls playsinline autoplay style="width:100%;max-height:70vh" src="${esc(data.video.url)}"></video>`);
+  showPlaybackStatus(modalRoot.querySelector("video"));
  }catch(error){notify(error.message)}finally{play.disabled=false}
 });
 
