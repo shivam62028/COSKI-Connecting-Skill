@@ -48,18 +48,17 @@ codeForm.addEventListener('submit', async event => {
   verifyButton.disabled = true; message('Verifying…');
   try {
     await post('verify-otp',{email:email.value.trim(),code:code.value.trim()});
-    location.assign('/portal.html');
+    location.replace('/portal.html');
   } catch (error) { message(error.message); verifyButton.disabled = false; }
 });
 async function startGoogle() {
   if(navigator.userAgent.includes('CoskiAndroid/')){
-    document.querySelector('.auth-header')?.remove();
-    document.querySelector('.auth-symbol')?.remove();
+    // Legacy app releases draw their own wordmark above the WebView.
+    if (navigator.userAgent.includes('CoskiAndroid/1')) document.querySelector('.auth-header')?.remove();
     document.getElementById('googleButton').remove();
     document.querySelector('.auth-separator').remove();
     if(!signup){
       document.querySelector('.auth-card h2 + p').textContent='Enter your email to receive a one-time code.';
-      document.querySelector('.auth-card').insertAdjacentHTML('beforeend','<p class="auth-switch"><a href="/portal.html?demo=1">Browse member videos without signing in</a></p>');
     }
     return;
   }
@@ -83,7 +82,7 @@ async function startGoogle() {
   google.accounts.id.initialize({client_id:config.googleClientId,callback:async result=>{
     if (!prepareSignup()) return;
     message('Signing in with Google…');
-    try { await post('google',{credential:result.credential}); location.assign('/portal.html'); }
+    try { await post('google',{credential:result.credential}); location.replace('/portal.html'); }
     catch (error) { message(error.message); }
   }});
   google.accounts.id.renderButton(document.getElementById('googleButton'),{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:Math.min(350,document.getElementById('googleButton').clientWidth)});

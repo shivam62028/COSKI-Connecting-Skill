@@ -15,6 +15,27 @@ $secret=Join-Path $keys 'upload.dpapi'
 $out=Join-Path $PSScriptRoot 'build'
 $tmp=Join-Path $out ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Force $keys,$out,$tmp,"$tmp\classes","$tmp\dex","$tmp\base","$tmp\base\manifest" | Out-Null
+# Keep the existing SDK-only build. Check each AndroidX archive before extraction.
+$deps=Join-Path $out 'deps'
+New-Item -ItemType Directory -Force $deps | Out-Null
+function Get-CoskiLibrary([string]$path,[string]$sha256) {
+ $file=Join-Path $deps (Split-Path $path -Leaf)
+ if(!(Test-Path -LiteralPath $file)){
+   Invoke-WebRequest "https://dl.google.com/dl/android/maven2/$path" -OutFile $file -UseBasicParsing
+ }
+ if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha256){throw "Unexpected checksum for $path"}
+ if($file.EndsWith('.jar')){return $file}
+ $dir=Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($file))
+ [IO.Compression.ZipFile]::ExtractToDirectory($file,$dir)
+ return (Join-Path $dir 'classes.jar')
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$libs=@(
+ Get-CoskiLibrary 'androidx/browser/browser/1.8.0/browser-1.8.0.aar' '2D6167B33BF6A064C37501501543702349E850AC62C732D1EFA4E71063675456'
+ Get-CoskiLibrary 'androidx/core/core/1.13.1/core-1.13.1.aar' '2C27DE199535675005553066597A4B20FA1EEA7C228AB4EF6B32B5FE39CA1F59'
+ Get-CoskiLibrary 'androidx/annotation/annotation/1.2.0/annotation-1.2.0.jar' '9029262BDDCE116E6D02BE499E4AFDBA21F24C239087B76B3B57D7E98B490A36'
+ Get-CoskiLibrary 'androidx/collection/collection/1.1.0/collection-1.1.0.jar' '632A0E5407461DE774409352940E292A291037724207A787820C77DAF7D33B72'
+)
 Push-Location $PSScriptRoot
 try{
  if(!(Test-Path $secret) -and !(Test-Path $store)){
@@ -31,9 +52,9 @@ try{
  $common=@('-I',$platform,'--manifest','AndroidManifest.xml',"$tmp\res.zip")
  Invoke-BuildTool "$tools\aapt2.exe" link -o "$tmp\unsigned.apk" --java "$tmp\gen" @common
  Invoke-BuildTool "$tools\aapt2.exe" link --proto-format -o "$tmp\proto.zip" @common
- Invoke-BuildTool javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform;$tools\core-lambda-stubs.jar" -d "$tmp\classes" "$tmp\gen\in\coski\learn\R.java" src/MainActivity.java
+ Invoke-BuildTool javac -encoding UTF-8 -source 8 -target 8 -classpath ($libs -join [IO.Path]::PathSeparator) -bootclasspath "$platform;$tools\core-lambda-stubs.jar" -d "$tmp\classes" "$tmp\gen\in\coski\learn\R.java" src/MainActivity.java src/LauncherActivity.java
  Invoke-BuildTool jar cf "$tmp\classes.jar" -C "$tmp\classes" .
- Invoke-BuildTool "$tools\d8.bat" --min-api 26 --lib $platform --output "$tmp\dex" "$tmp\classes.jar"
+ Invoke-BuildTool "$tools\d8.bat" --min-api 26 --lib $platform --output "$tmp\dex" "$tmp\classes.jar" @libs
  Invoke-BuildTool jar uf "$tmp\unsigned.apk" -C "$tmp\dex" classes.dex
  Invoke-BuildTool "$tools\zipalign.exe" -f 4 "$tmp\unsigned.apk" "$tmp\aligned.apk"
  Invoke-BuildTool "$tools\apksigner.bat" sign --ks $store --ks-pass env:COSKI_SIGNING_PASSWORD --out "$out\COSKI.apk" "$tmp\aligned.apk"

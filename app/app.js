@@ -34,8 +34,17 @@ function save(){
  clearTimeout(syncTimer);
  syncTimer=setTimeout(()=>saveNow().catch(error=>notify(error.status===400?error.message:'Could not save to your account. Please retry.')),500);
 }
-function openModal(html){modalRoot.innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;modalRoot.querySelector('.close')?.focus()}
-function closeModal(){modalRoot.innerHTML='';const video=document.querySelector('.reel-item.active video');if(video&&!reelPausedId)video.play().catch(()=>{})}
+function openModal(html){
+ if (!modalRoot.firstChild && !history.state?.dialog) {
+  rememberPage();
+  history.pushState({...history.state, dialog:true}, '');
+ }
+ modalRoot.innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;modalRoot.querySelector('.close')?.focus()}
+function closeModal(restoreHistory=true){
+ if (!modalRoot.firstChild) return;
+ modalRoot.innerHTML='';
+ if(restoreHistory && history.state?.dialog) history.back();
+ const video=document.querySelector('.reel-item.active video');if(video&&!reelPausedId)video.play().catch(()=>{})}
 function goalModal(){
  openModal(`<div class="modal-header"><div><h2>Choose your interests</h2><p>Videos about your interests appear first.</p></div><button class="close" data-action="close-modal" aria-label="Close">×</button></div><div class="goal-choices">${skills.map(item=>`<button type="button" class="chip ${state.goals.includes(item.id)?'active':''}" data-toggle-goal="${item.id}" aria-pressed="${state.goals.includes(item.id)}">${item.icon} ${item.name}</button>`).join('')}</div><button class="btn orange" data-action="close-modal">Done</button>`);
 }
@@ -73,22 +82,60 @@ function render(){
  app.innerHTML=(views[page]||homePage)();bindDiscovery();
  if (page === 'profile' && app.querySelector('.tutor-dashboard')) bindTutorDashboard();
 }
-function go(next){
+// Browser Back and Android Back use the same page history. Keep search text out of URLs.
+const destinations = new Set(['home','shorts','courses','tutors','explore','profile','network','studio']);
+function allowedPage(next) {
+ return destinations.has(next) && (next!=='studio'||['tutor','both'].includes(state.role));
+}
+function rememberPage() {
+ history.replaceState({page,filter,query,shortIndex}, '');
+}
+function go(next, options={}) {
+ if (!allowedPage(next)) next='home';
  clearTimeout(searchTimer);
- page=next;filter=['home','shorts'].includes(next)?'For you':'All';query='';shortIndex=0;
- document.getElementById('globalSearch').value='';document.querySelector('.sidebar').classList.remove('open');
+ const wasDialog=Boolean(history.state?.dialog);
+ if (wasDialog) closeModal(false);
+ if (!options.restore && !wasDialog) rememberPage();
+ const changed=next!==page;
+ page=next;
+ filter=options.filter??(['home','shorts'].includes(next)?'For you':'All');
+ query=options.query??'';
+ shortIndex=options.shortIndex??0;
+ if(!options.restore) {
+  const url=new URL(location.href);
+  url.searchParams.delete('video');
+  url.hash=next==='home'?'':next;
+  const method=changed&&!wasDialog?'pushState':'replaceState';
+  history[method]({page,filter,query,shortIndex},'',url);
+ }
+ document.getElementById('globalSearch').value=query;
+ document.querySelector('.sidebar').classList.remove('open');
  render();window.scrollTo(0,0);
  if(next==='courses')loadCourseCatalog();
  if(next==='tutors')loadTutors();
 }
+window.addEventListener('popstate', event=>{
+ if(modalRoot.firstChild) {
+  closeModal(false);
+  if(event.state?.page===page) return;
+ }
+ const entry=event.state;
+ if(entry?.dialog) { rememberPage(); return; }
+ // A button dismissing a dialog also pops its entry. Preserve the underlying form.
+ if(entry?.page===page && entry.filter===filter && entry.query===query && entry.shortIndex===shortIndex)return;
+ go(entry?.page||location.hash.slice(1)||'home',{...entry,restore:true});
+});
+window.addEventListener('pageshow', event=>{
+ if (event.persisted && storageKey) location.reload();
+});
 document.addEventListener('click',event=>{
  const button=event.target.closest('button,[data-short]');
  if(!button){if(event.target.id==='backdrop')closeModal();return}
  const data=button.dataset;
  if(data.page){go(data.page);return}
- if(data.short){const index=feedItems().findIndex(video=>video.id===data.short);if(index>=0){page='shorts';shortIndex=index;render()}return}
- if(data.filter){filter=data.filter;shortIndex=0;render();return}
- if(data.skill){page='shorts';filter=data.skill;shortIndex=0;render();return}
+ if(data.short){const index=feedItems().findIndex(video=>video.id===data.short);if(index>=0)go('shorts',{filter,query,shortIndex:index});return}
+ if(data.filter){filter=data.filter;shortIndex=0;rememberPage();render();return}
+ if(data.skill){go('shorts',{filter:data.skill});return}
  if(data.toggleGoal){state.goals=state.goals.includes(data.toggleGoal)?state.goals.filter(id=>id!==data.toggleGoal):[...state.goals,data.toggleGoal];save();
   const tags=document.getElementById('interestTags');
   if(tags)tags.innerHTML=interestTags();
@@ -120,7 +167,11 @@ document.addEventListener('submit',async event=>{
 document.getElementById('globalSearch').addEventListener('input',event=>{
  const value=event.target.value.trim().toLowerCase();
  clearTimeout(searchTimer);
- searchTimer=setTimeout(()=>{page='home';filter='All';query=value;render();window.scrollTo(0,0)},250);
+ searchTimer=setTimeout(()=>{
+  const cursor=event.target.selectionStart;
+  go('home',{filter:'All',query:value});
+  event.target.setSelectionRange(cursor,cursor);
+ },250);
 });
 document.getElementById('menuToggle').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
 document.getElementById('openGoal').onclick=goalModal;
@@ -156,4 +207,11 @@ async function hydrateFromServer(){
   render();loadCommunityVideos();
  }catch{app.innerHTML='<div class="empty">Could not load your account. Refresh to try again.</div>';notify('Your profile is unavailable.')}
 }
-hydrateFromServer().then(openSharedLesson).then(()=>{if(storageKey)loadReviewAccess()});
+hydrateFromServer().then(async()=>{
+ if(!storageKey && new URLSearchParams(location.search).get('demo')!=='1')return;
+ const requested=location.hash.slice(1);
+ if(page==='home' && allowedPage(requested))go(requested,{restore:true});
+ await openSharedLesson();
+ if(!history.state?.dialog)rememberPage();
+ if(storageKey)loadReviewAccess();
+});
