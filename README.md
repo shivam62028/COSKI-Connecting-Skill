@@ -1,5 +1,9 @@
 # COSKI — Connecting Skills
 
+[Website](https://coski-azure.vercel.app/) · [Android download](https://coski-azure.vercel.app/downloads/COSKI-Android.apk)
+
+Android opens the same site in a Trusted Web Activity. With a compatible browser, the website and app share sign-in. Upgrading from the old WebView may require signing in once. Phones without a compatible browser use the WebView with email sign-in. For Google Play distribution, include the Play signing certificate in the site's Android association file if Play uses a different signing key.
+
 COSKI is a learning network where members post skill videos, tutors publish profiles and course listings, and learners connect. Learners can use email OTP or Google sign-in. Profiles and courses are stored in Neon Postgres through Vercel, and videos are stored in Vercel Blob. The feed contains approved member uploads only; no sample lessons, tutors, or courses are seeded.
 
 Tutors can attach an optional long MP4 lesson while publishing a course and use **Add long video** on an existing course to add more. Each upload is tied to that tutor's course and appears in the course after screening or reviewer approval. Lessons are public when approved; paid enrollment and checkout are not available yet, even when a course has a listed price.

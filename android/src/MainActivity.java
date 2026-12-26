@@ -62,15 +62,16 @@ public class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
         web=new WebView(this);
         WebSettings settings=web.getSettings();
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString()+" CoskiAndroid/1");
+        settings.setUserAgentString(settings.getUserAgentString()+" CoskiAndroid/2");
         web.addJavascriptInterface(new Object(){
             @JavascriptInterface public void setReelMode(boolean reels){
                 runOnUiThread(()->{
                     if(!mode.equals("online")||web.getUrl()==null||!trusted(Uri.parse(web.getUrl())))return;
-                    header.setVisibility(reels?View.GONE:View.VISIBLE);
+                    header.setVisibility(View.GONE);
                     getWindow().getDecorView().setSystemUiVisibility(reels?(5894|1024|512):0);
                 });
             }
@@ -144,7 +145,7 @@ public class MainActivity extends Activity {
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
     void screen(String name){
         exitFullscreen();
-        mode=name;header.setVisibility(View.VISIBLE);
+        mode=name;header.setVisibility(name.equals("online")?View.GONE:View.VISIBLE);
         getWindow().getDecorView().setSystemUiVisibility(0);
         header.removeAllViews();content.removeAllViews();bar.setVisibility(View.INVISIBLE);
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.wordmark);logo.setContentDescription("COSKI");
@@ -153,7 +154,7 @@ public class MainActivity extends Activity {
     }
     void online(){
         screen("online");content.addView(web,-1,-1);web.onResume();
-        if(failed||web.getUrl()==null){failed=false;web.loadUrl(SITE+"/portal.html");}
+        if(failed||web.getUrl()==null){failed=false;web.loadUrl(SITE+"/");}
     }
     void offline(){
         screen("offline");
@@ -174,7 +175,7 @@ public class MainActivity extends Activity {
         if(fullscreenVideo==null)return;
         content.removeView(fullscreenVideo);
         fullscreenVideo=null;
-        header.setVisibility(View.VISIBLE);
+        header.setVisibility(View.GONE);
         getWindow().getDecorView().setSystemUiVisibility(0);
         if(fullscreenCallback!=null){fullscreenCallback.onCustomViewHidden();fullscreenCallback=null;}
         if(mode.equals("online")&&web.getParent()==null)content.addView(web,-1,-1);
