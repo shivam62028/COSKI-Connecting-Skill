@@ -15,6 +15,11 @@ export async function tutorInsights(owner) {
       count(*) FILTER (WHERE doc->>'type'='comment')::int AS comments,
       count(*) FILTER (WHERE doc->>'type'='share')::int AS shares,
       (SELECT count(*)::int FROM videos WHERE doc->>'status'='published' AND doc->'review'->>'approved'='true') AS published,
+      (SELECT json_agg(json_build_object(
+          'id',id,'courseId',doc->>'courseId','title',doc->>'title','duration',doc->'duration'
+        ) ORDER BY (doc->>'createdAt')::bigint, id)
+        FROM videos WHERE doc->>'kind'='long' AND doc->>'courseId' IS NOT NULL
+          AND doc->>'status'='published' AND doc->'review'->>'approved'='true') AS lessons,
       (SELECT count(*)::int FROM coski_documents WHERE kind='profiles' AND doc ? 'role') AS members,
       (SELECT count(*)::int FROM coski_documents WHERE kind='social' AND doc->>'type'='connection'
         AND doc->>'status'='accepted' AND $1 IN (doc->>'from',doc->>'to')) AS connections
