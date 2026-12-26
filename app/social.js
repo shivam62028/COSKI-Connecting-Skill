@@ -1,11 +1,8 @@
-const socialRequest=async(action,data={})=>{
- const response=await fetch('/api/social',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...data})});
- const body=await response.json();if(!response.ok)throw Error(body.error||'Please try again');return body;
-};
-const socialRead=async(query='')=>{
- const response=await fetch('/api/social'+query);
- const body=await response.json();if(!response.ok)throw Error(body.error||'Please try again');return body;
-};
+const socialActions={connect:'Sending requests',accept:'Accepting requests',share:'Sharing',comment:'Commenting',like:'Liking videos'};
+const socialRequest=(action,data={})=>featureRequest(
+ socialActions[action]||'This action','/api/social',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...data})}
+);
+const socialRead=(query='')=>featureRequest(query?'Video activity':'Your network','/api/social'+query);
 const signedIn=()=>Boolean(storageKey)&&new URLSearchParams(location.search).get('demo')!=='1';
 function requireAccount(){if(signedIn())return true;notify('Sign in to use COSKI connections');return false}
 async function loadReelStats(id,card){
@@ -37,7 +34,7 @@ async function openConnections(id){
  document.getElementById('manageConnections').onclick=()=>openNetworkDialog();
  document.getElementById('shareOutside').onclick=async()=>{
   const url=new URL('portal.html',location.href);url.searchParams.set('video',id);
-  try{if(navigator.share)await navigator.share({title:'Watch this skill video on COSKI',url:url.href});else{await navigator.clipboard.writeText(url.href);notify('Video link copied')}}catch{}
+  try{if(navigator.share)await navigator.share({title:'Watch this skill video on COSKI',url:url.href});else{await navigator.clipboard.writeText(url.href);notify('Video link copied')}}catch(error){if(error.name!=='AbortError')notify('Sharing is temporarily unavailable. Please try again.')}
  };
 }
 async function openNetworkDialog(){
@@ -50,7 +47,7 @@ async function openNetworkDialog(){
  }).join('')+'</div><h3>Videos shared with me</h3><div class="connection-list">'+data.shares.map(x=>'<button class="btn light" data-open-shared="'+esc(x.video)+'">'+esc(x.fromName)+' shared '+esc(x.title)+'</button>').join('')+'</div>');
  document.getElementById('connectForm').onsubmit=async e=>{e.preventDefault();try{await socialRequest('connect',{email:e.target.elements.email.value});await openNetworkDialog();notify('Connection request sent')}catch(error){notify(error.message)}};
  document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=async()=>{try{await socialRequest('accept',{id:b.dataset.accept});await openNetworkDialog()}catch(error){notify(error.message)}});
- document.querySelectorAll('[data-open-shared]').forEach(b=>b.onclick=async()=>{const id=b.dataset.openShared;go('shorts');if(videoLoading)await pendingFeed;if(!communityVideos.some(video=>video.id===id)){try{const response=await fetch('/api/videos?video='+encodeURIComponent(id));if(response.ok)communityVideos.push((await response.json()).video)}catch{}}filter='All';const index=feedItems().findIndex(video=>video.id===id);if(index>=0){shortIndex=index;render()}else notify('This video is no longer available')});
+ document.querySelectorAll('[data-open-shared]').forEach(b=>b.onclick=async()=>{const id=b.dataset.openShared;go('shorts');if(videoLoading)await pendingFeed;const issue=await findSharedVideo(id);filter='All';const index=feedItems().findIndex(video=>video.id===id);if(index>=0){shortIndex=index;render()}else notify(issue||'This video is no longer available')});
  }catch(error){notify(error.message)}
 }
 document.addEventListener('click',async e=>{

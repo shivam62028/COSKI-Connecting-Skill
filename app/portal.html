@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./discover.css">
-  <link rel="stylesheet" href="./workspace.css">
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./availability.css">
 </head>
 <body>
   <div class="app-shell">
@@ -30,7 +30,7 @@
         <button data-page="profile"><i data-icon="profile"></i> My profile</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="help-card" hidden><div class="help-icon">✦</div><strong>Your next skill starts here</strong><p>Pick a goal, learn a little each day, and show what you know.</p><button id="setGoalSide">Set a learning goal</button></div>
+        <div class="help-card" hidden><div class="help-icon">✦</div><strong>Your next skill starts here</strong><p>Choose the skills you want to see first.</p><button id="setGoalSide">Choose interests</button></div>
         <div class="side-profile"><div class="avatar own">YOU</div><div><strong id="sideName">Your profile</strong><small id="sideRole">Learner account</small></div><button id="editProfileSide" aria-label="Open my profile">⋯</button></div>
       </div>
     </aside>
@@ -38,14 +38,14 @@
       <header class="topbar">
         <button class="mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
         <div class="search-wrap"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search videos" aria-label="Search COSKI"><kbd>Ctrl K</kbd></div>
-        <div class="top-actions"><button class="create" data-create><i data-icon="plus"></i>Create</button><button class="icon-btn" data-network aria-label="Connections and shared videos" title="Connections"><i data-icon="users"></i></button><a class="top-link" href="./index.html">Landing page</a><a class="logout-link" href="/" data-logout target="_top">Log out</a><button id="openGoal" class="icon-btn" aria-label="Learning goals">✧</button><button id="openProfile" class="avatar own" aria-label="Open profile">YOU</button></div>
+        <div class="top-actions"><button class="create" data-create><i data-icon="plus"></i>Create</button><button class="icon-btn" data-network aria-label="Connections and shared videos" title="Connections"><i data-icon="users"></i></button><a class="top-link" href="./index.html">Landing page</a><a class="logout-link" href="/" data-logout target="_top">Log out</a><button id="openGoal" class="icon-btn" aria-label="My interests">✧</button><button id="openProfile" class="avatar own" aria-label="Open profile">YOU</button></div>
       </header>
       <main id="app" tabindex="-1"></main>
     </div>
   </div>
   <nav class="dock"><button data-page="home"><i data-icon="house"></i>Home</button><button data-page="shorts"><i data-icon="clapperboard"></i>Videos</button><button data-create><i data-icon="plus"></i>Create</button><button data-network><i data-icon="users"></i>Inbox</button><button data-page="profile"><i data-icon="profile"></i>Profile</button></nav><div id="modalRoot"></div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="./community-videos.js"></script><script src="./social.js"></script><script src="./course-catalog.js"></script><script src="./icons.js"></script><script src="./discover.js"></script><script src="./video-review.js"></script><script src="./tutor-dashboard.js"></script><script src="./app.js"></script><script src="./auth-links.js"></script>
+  <script src="./availability.js"></script><script src="./community-videos.js"></script><script src="./social.js"></script><script src="./course-catalog.js"></script><script src="./icons.js"></script><script src="./discover.js"></script><script src="./video-review.js"></script><script src="./tutor-dashboard.js"></script><script src="./app.js"></script><script src="./auth-links.js"></script>
 </body>
 </html>
 

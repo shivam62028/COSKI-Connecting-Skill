@@ -35,13 +35,14 @@ function tutorDashboard() {
     </header>
     <section id="profileEditor" hidden>${editProfilePage()}</section>
     <div class="profile-switch" role="group" aria-label="Teaching dashboard">
-      ${profileSections.map(([id, icon, label]) => `<button data-section="${id}" aria-pressed="${id === 'courses'}">${glyph(icon)}${label}</button>`).join('')}
+      ${profileSections.map(([id, icon, label]) => `<button data-section="${id}" aria-pressed="${id === 'courses'}">${glyph(icon)}${label}${id === 'earnings' ? developmentBadge : ''}</button>`).join('')}
     </div>
     <section data-panel="courses">
       <div class="workspace-heading">
         <h2>My courses</h2>
         <button class="btn orange" data-new-course>${glyph('plus')} New course</button>
       </div>
+      ${courses.some(course => Number(course.price) > 0) ? developmentStatus('Paid enrollment and checkout') : ''}
       <div class="teaching-grid">
         ${courses.length ? courses.slice().reverse().map(tutorCourse).join('') :
           `<div class="profile-empty">${glyph('graduation-cap')}<h3>Create your first course</h3>
@@ -76,11 +77,11 @@ function tutorDashboard() {
     </section>
     <section data-panel="earnings" hidden>
       <div class="workspace-heading"><h2>Earnings</h2></div>
-      <div class="profile-empty">${glyph('wallet')}<h3>Payments aren’t available yet</h3>
+      <div class="profile-empty">${glyph('wallet')}<h3>Payments and tutor payouts</h3>${developmentBadge}
         <p>Course prices are shown on your listings. COSKI doesn’t collect payments or issue payouts yet.</p>
       </div>
     </section>
-    <div class="insights-error" role="status" hidden>Couldn’t load teaching activity. <button class="text-link" data-reload-insights>Retry</button></div>
+    <div class="insights-error" role="status" hidden>Teaching activity is temporarily unavailable. <button class="text-link" data-reload-insights>Retry</button></div>
   </div>`;
 }
 
@@ -179,7 +180,7 @@ function bindTutorDashboard() {
         <button class="btn light" data-create>${glyph('video')} Record video</button></div>`;
       if (videos.some(v => v.status === 'scanning')) timer = setTimeout(refreshUploads, 5000);
     } catch {
-      uploads.textContent = 'Couldn’t load uploads. Tap Refresh to try again.';
+      uploads.textContent = 'Uploads are temporarily unavailable. Tap Refresh to try again.';
     } finally {
       loading = false;
     }

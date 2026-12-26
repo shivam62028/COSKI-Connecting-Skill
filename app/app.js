@@ -14,6 +14,10 @@ let tutorDirectory=[],tutorsLoading=false,tutorsError='';
 const app=document.getElementById('app'),modalRoot=document.getElementById('modalRoot');
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const skill=id=>skills.find(item=>item.id===id);
+const developmentBadge = '<span class="dev-badge">In development</span>';
+function developmentStatus(feature) {
+ return `<div class="feature-status">${esc(feature)} ${developmentBadge}</div>`;
+}
 function interestTags() {
  return state.goals.length
    ? state.goals.map(id=>'<span>'+esc(skill(id)?.name||id)+'</span>').join('')
@@ -24,15 +28,14 @@ let syncTimer,searchTimer;
 async function saveNow(){
  if(!storageKey)throw Error('Sign in to save changes');
  clearTimeout(syncTimer);
- const response=await fetch('/api/profile',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
- if(!response.ok){const result=await response.json().catch(()=>({}));throw Object.assign(Error(result.error||'Could not save your profile'),{status:response.status})}
+ await featureRequest('Saving your profile','/api/profile',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
  localStorage.setItem(storageKey,JSON.stringify(state));
 }
 function save(){
  if(!storageKey)return;
  localStorage.setItem(storageKey,JSON.stringify(state));
  clearTimeout(syncTimer);
- syncTimer=setTimeout(()=>saveNow().catch(error=>notify(error.status===400?error.message:'Could not save to your account. Please retry.')),500);
+ syncTimer=setTimeout(()=>saveNow().catch(error=>notify(error.message)),500);
 }
 function openModal(html){
  if (!modalRoot.firstChild && !history.state?.dialog) {
@@ -53,16 +56,16 @@ async function loadTutors(){
  if(tutorsLoading)return;
  tutorsLoading=true;tutorsError='';
  try{const response=await fetch('/api/tutors');if(!response.ok)throw Error();tutorDirectory=(await response.json()).tutors||[]}
- catch{tutorsError='Could not load tutor profiles.'}
+ catch{tutorsError='Tutor profiles are temporarily unavailable.'}
  finally{tutorsLoading=false;if(page==='tutors')render()}
 }
 function tutorsPage(){
  const list=tutorDirectory.filter(tutor=>!query||`${tutor.name} ${tutor.headline} ${tutor.about} ${skill(tutor.skill)?.name||''}`.toLowerCase().includes(query));
- return `<div class="page-head"><div><div class="eyebrow">TEACHING COMMUNITY</div><h1>Find a tutor</h1><p>Profiles written by COSKI members who teach.</p></div></div>${tutorsError?`<div class="empty">${tutorsError}<p><button class="btn light" data-retry-tutors>Retry</button></p></div>`:list.length?`<div class="grid tutor-grid">${list.map(tutor=>`<article class="card person-card"><div class="person-top"><div class="avatar">${esc(tutor.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase())}</div><div><h3>${esc(tutor.name)}</h3><p>${esc(skill(tutor.skill)?.name||'Skill tutor')}</p></div></div><h3>${esc(tutor.headline)}</h3><p class="person-bio">${esc(tutor.about||tutor.bio)}</p>${tutor.price?`<strong>$${Number(tutor.price)} / session</strong>`:''}</article>`).join('')}</div>`:`<div class="empty"><strong>${tutorsLoading?'Loading tutor profiles…':'No tutor profiles yet'}</strong>Tutors who complete their teaching profile will appear here.</div>`}`;
+ return `<div class="page-head"><div><div class="eyebrow">TEACHING COMMUNITY</div><h1>Find a tutor</h1><p>Browse tutor profiles and session rates.</p>${developmentStatus('1:1 bookings')}</div></div>${tutorsError?`<div class="empty">${tutorsError}<p><button class="btn light" data-retry-tutors>Retry</button></p></div>`:list.length?`<div class="grid tutor-grid">${list.map(tutor=>`<article class="card person-card"><div class="person-top"><div class="avatar">${esc(tutor.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase())}</div><div><h3>${esc(tutor.name)}</h3><p>${esc(skill(tutor.skill)?.name||'Skill tutor')}</p></div></div><h3>${esc(tutor.headline)}</h3><p class="person-bio">${esc(tutor.about||tutor.bio)}</p>${tutor.price?`<strong>$${Number(tutor.price)} / session</strong>`:''}</article>`).join('')}</div>`:`<div class="empty"><strong>${tutorsLoading?'Loading tutor profiles…':'No tutor profiles yet'}</strong>Tutors who complete their teaching profile will appear here.</div>`}`;
 }
 function studioPage(){
  const offer=state.tutorProfile||{};
- return `<div class="page-head"><div><div class="eyebrow">YOUR TEACHING SPACE</div><h1>Tutor Studio</h1><p>Write your own lesson offer so learners can find you.</p></div></div><form id="tutorProfileForm" class="card profile-panel"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (USD)</label><input id="teachPrice" name="price" type="number" min="1" max="1000" value="${Number(offer.price)||''}" required><label for="teachHeadline">Teaching headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="What do you teach?" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="Describe your experience and approach">${esc(offer.about||'')}</textarea><button class="btn orange" type="submit">Publish tutor profile</button><p class="mini-note">Your profile appears in Find Tutors after you save it. Payments and bookings are not available yet.</p></form><p><button class="btn light" data-page="courses">Create a course listing</button> <button class="btn light" data-create>Post a lesson video</button></p>`;
+ return `<div class="page-head"><div><div class="eyebrow">YOUR TEACHING SPACE</div><h1>Tutor Studio</h1><p>Describe your lessons so learners can find you.</p>${developmentStatus('Tutor skill verification')}</div></div><form id="tutorProfileForm" class="card profile-panel"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (USD)</label><input id="teachPrice" name="price" type="number" min="1" max="1000" value="${Number(offer.price)||''}" required>${developmentStatus('Bookings and payments')}<label for="teachHeadline">Teaching headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="What do you teach?" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="Describe your experience and approach">${esc(offer.about||'')}</textarea><button class="btn orange" type="submit">Publish tutor profile</button><p class="mini-note">Your profile and rate will appear in Find Tutors. Listing a rate does not charge learners.</p></form><p><button class="btn light" data-page="courses">Create a course listing</button> <button class="btn light" data-create>Post a lesson video</button></p>`;
 }
 function editProfilePage(){
  return `<div class="page-head"><div><div class="eyebrow">YOUR STORY</div><h1>Your profile</h1><p>Tell members what you are learning or teaching.</p></div></div><form id="profileForm" class="card profile-panel"><label for="profileName">Your name</label><input id="profileName" name="name" maxlength="60" value="${esc(state.name)}" required><label for="profileBio">About you</label><textarea id="profileBio" name="bio" maxlength="220" placeholder="What are you learning?">${esc(state.bio)}</textarea><label for="profileRole">How you use COSKI</label><select id="profileRole" name="role"><option value="learner" ${state.role==='learner'?'selected':''}>Learner</option><option value="tutor" ${state.role==='tutor'?'selected':''}>Tutor</option><option value="both" ${state.role==='both'?'selected':''}>Learner and tutor</option></select><label>Interests</label><div class="tags" id="interestTags">${interestTags()}</div><button type="button" class="btn light" data-action="goal-modal">Edit interests</button><p><button class="btn orange" type="submit">Save profile</button></p><p><a href="/privacy.html">Privacy and community rules</a> · <a href="/privacy.html#delete">Request account deletion</a></p>${state.blockedCreators?.length?'<button type="button" class="text-link" id="unblockCreators">Unblock video creators</button>':''}<p><a class="small-link" href="/" data-logout target="_top">Log out</a></p></form>`;
@@ -147,6 +150,7 @@ document.addEventListener('click',event=>{
  if(data.action==='goal-modal'){goalModal();return}
  if(data.action==='close-modal'){closeModal();return}
  if(button.hasAttribute('data-retry-tutors'))loadTutors();
+ if(button.hasAttribute('data-retry-account'))location.reload();
 });
 document.addEventListener('submit',async event=>{
  if(event.target.id==='profileForm'){
@@ -205,7 +209,7 @@ async function hydrateFromServer(){
   sessionStorage.removeItem('coski-signup');
   if(data.firstLogin&&!joined){page='profile';notify('Choose the name other members will see.')}
   render();loadCommunityVideos();
- }catch{app.innerHTML='<div class="empty">Could not load your account. Refresh to try again.</div>';notify('Your profile is unavailable.')}
+ }catch{app.innerHTML='<div class="empty">Your account is temporarily unavailable.<p><button class="btn light" data-retry-account>Retry</button></p></div>'}
 }
 hydrateFromServer().then(async()=>{
  if(!storageKey && new URLSearchParams(location.search).get('demo')!=='1')return;

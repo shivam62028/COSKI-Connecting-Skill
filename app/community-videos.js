@@ -31,8 +31,26 @@ function shortsPage(){
  shortIndex=Math.max(0,Math.min(shortIndex,Math.max(0,list.length-1)));
  const topics=['For you','All','Shorts','Tutor lessons',...skills.map(x=>x.id)];
  const head=`<div class="page-head"><h1>Skill Videos</h1><div class="create-actions"><button class="create" data-create aria-label="Record a video">+ Record</button><button class="more-create" data-gallery aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div></div><div class="video-tools"><button id="myVideos" class="text-link">My uploads</button><button id="reviewVideos" class="text-link" ${videoPermissions?.reviewer?'':'hidden'}>Review uploads</button></div><div class="topics">${topics.map(id=>`<button class="chip ${filter===id?'active':''}" data-filter="${id}">${esc(skill(id)?.name||id)}</button>`).join('')}</div>`;
- if(!list.length)return head+`<div class="reel-empty"><h2>${videoLoading?'Loading member videos…':videoFeedError?'Videos are unavailable right now.':feedKey?'No videos here yet.':'Your video feed starts here.'}</h2><p>${videoFeedError?'Try loading the feed again.':'Only videos shared by COSKI members appear here. Choose an interest or share a skill to get started.'}</p><div><button class="btn orange" data-create>Post a short video</button>${videoFeedError?'<button class="btn light" data-retry>Retry</button>':'<button class="btn light" data-page="home">Back to home</button>'}</div></div>`;
+ if(!list.length)return head+`<div class="reel-empty"><h2>${videoLoading?'Loading member videos…':videoFeedError||(feedKey?'No videos here yet.':'Your video feed starts here.')}</h2><p>${videoFeedError?'Try loading the feed again.':'Only videos shared by COSKI members appear here. Choose an interest or share a skill to get started.'}</p><div><button class="btn orange" data-create>Post a short video</button>${videoFeedError?'<button class="btn light" data-retry>Retry</button>':'<button class="btn light" data-page="home">Back to home</button>'}</div></div>`;
  return head+`<div class="reel-layout"><div class="reel-feed" id="reelFeed" role="region" aria-label="Skill videos. Scroll vertically to watch the next video" tabindex="0">${list.map((s,i)=>`<article class="reel-item" data-reel="${i}" aria-label="${esc(s.title)}"><video class="reel-video" ${i===shortIndex?`src="${esc(s.url)}"`:''} data-src="${esc(s.url)}" muted playsinline ${s.kind==='long'?'':'loop'} preload="${i===shortIndex?'metadata':'none'}" aria-label="${esc(s.title)} video"></video><div class="reel-gradient"></div><div class="reel-copy"><span>${s.kind==='long'?'TUTOR LESSON':esc(skill(s.skill)?.name||'Skill video').toUpperCase()}</span><h2>${esc(s.title)}</h2><p>By ${esc(s.creator)}</p></div><div class="reel-tools"><button type="button" data-reel-play aria-label="Pause or play">${glyph('play')}</button><button type="button" data-reel-mute aria-label="Unmute video">♩<small>Sound</small></button><button data-like="${esc(s.id)}" aria-label="Like video">♡<small>Like</small></button><button data-comments="${esc(s.id)}" aria-label="Comments">💬<small>Comment</small></button><button data-send="${esc(s.id)}" aria-label="Share video">➤<small>Share</small></button><button data-report="${esc(s.id)}" aria-label="Report video">⋯<small>Report</small></button></div><span class="reel-count">${i+1} / ${list.length}</span></article>`).join('')}</div><aside class="reel-side"><h2>Made by members</h2><p>Scroll for the next video. Tap to pause or play.</p>${videoHasMore?'<button class="btn" id="loadMoreVideos">Load more videos</button>':''}${videoFeedError?'<button class="text-link" data-retry>Retry loading</button>':''}</aside></div>`;
+}
+function showPlaybackStatus(video) {
+ const notice=document.createElement('div');
+ notice.className='playback-status';
+ notice.setAttribute('role','status');
+ notice.innerHTML='Video temporarily unavailable <button type="button" class="btn light">Retry</button>';
+ const failed=()=>{
+  if(video.getAttribute('src') && !notice.isConnected)video.after(notice);
+ };
+ video.addEventListener('error',failed);
+ video.addEventListener('loadedmetadata',()=>notice.remove());
+ notice.querySelector('button').onclick=()=>{
+  notice.remove();
+  reelPausedId=null;
+  video.load();
+  video.play().catch(()=>{}); // Playback can require a separate tap. Media errors restore the notice.
+ };
+ if(video.error)failed();
 }
 function bindReelFeed(){
  const feed=document.getElementById('reelFeed');if(!feed)return;
@@ -72,6 +90,7 @@ function bindReelFeed(){
  feed.addEventListener('click',e=>{if(e.target.closest('button'))return;const card=e.target.closest('.reel-item');if(card)toggleVideo(card)});
  cards.forEach((card,i)=>{
   const video=card.querySelector('video'),button=card.querySelector('[data-reel-play]');
+  showPlaybackStatus(video);
   button.onclick=()=>toggleVideo(card);
   video.onplay=()=>{button.innerHTML='❚❚<small>Pause</small>';button.setAttribute('aria-label','Pause video')};
   video.onpause=()=>{button.innerHTML=glyph('play')+'<small>Play</small>';button.setAttribute('aria-label','Play video')};
@@ -129,13 +148,11 @@ function renderMyVideoList(list,videos){
 async function refreshMyVideoList(list){
  await new Promise(resolve=>setTimeout(resolve,5000));
  if(!list.isConnected)return;
- try{renderMyVideoList(list,await getMyVideos())}catch{list.insertAdjacentHTML('beforeend','<p>Could not refresh. Tap Refresh status.</p>');return}
+ try{renderMyVideoList(list,await getMyVideos())}catch{list.insertAdjacentHTML('beforeend','<p>Upload status is temporarily unavailable. Tap Refresh status.</p>');return}
  if(list.isConnected)refreshMyVideoList(list);
 }
 async function getMyVideos(){
- const response=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'my-videos'})});
- const data=await response.json();
- if(!response.ok)throw new Error(data.error||'Could not load uploads.');
+ const data=await featureRequest('Your upload list','/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'my-videos'})});
  return data.videos;
 }
 async function watchUpload(id,status){
@@ -156,11 +173,11 @@ async function watchUpload(id,status){
     status.textContent='This video was not approved for Skill Videos.';
    }
    return;
-  }catch{status.textContent='Could not refresh status. Open My uploads to check it.';return;}
+  }catch{status.textContent='Upload status is temporarily unavailable. Check My uploads again later.';return;}
  }
  if(status.isConnected)status.textContent='Still screening. You can leave this page and check My uploads later.';
 }
-document.addEventListener('click',e=>{if(e.target.closest('#refreshMyVideos'))showMyVideos();if(e.target.closest('#openReviewQueue'))showQueue()});
+document.addEventListener('click',e=>{if(e.target.closest('#refreshMyVideos'))showMyVideos();if(e.target.closest('#openReviewQueue'))showQueue().catch(error=>notify(error.message))});
 function openComposer(source='camera'){
  if(!storageKey){openModal('<div class="modal-header"><h2>Join COSKI to post</h2><button class="close" data-action="close-modal" aria-label="Close">×</button></div><p>Create an account to share your own skill video.</p><p><a class="btn orange" href="./signup.html">Create an account</a> <a class="btn light" href="./signin.html">Sign in</a></p>');return}
  openModal(`<button class="close" aria-label="Close" data-action="close-modal">&times;</button><form id="videoPostForm" class="card profile-panel"><h2>Create a skill video</h2><div class="create-actions"><button type="button" class="create" id="recordVideo">● Record video</button><button type="button" class="more-create" id="galleryVideo" aria-label="Choose a video from gallery" title="Choose from gallery">⋯</button></div><p id="fileChoice">Record a video or use ⋯ to choose one from your gallery.</p><p>Show or explain a skill in your own video. Movie clips, unrelated footage and unclear audio may need review.</p><p>Shorts: up to 90 seconds / 30 MB. Tutor lessons: up to 20 minutes / 200 MB. Five uploads per day. Videos stay private while screened.</p><label for="videoTitle">Title</label><input id="videoTitle" name="title" required maxlength="100"><label for="videoSkill">Skill</label><select id="videoSkill" name="skill" required>${skills.map(item=>`<option value="${item.id}">${item.name}</option>`).join('')}</select><label for="videoKind">Format</label><select id="videoKind" name="kind"><option value="short">Short video — everyone</option>${['tutor','both'].includes(state.role)?'<option value="long">Long lesson — tutors</option>':''}</select><input id="videoFile" name="video" type="file" accept="video/mp4,.mp4" required class="video-file-picker" aria-label="MP4 video"><label><input type="checkbox" required style="width:auto"> I have permission to post this video and agree to the <a href="/privacy.html#rules">community rules</a>.</label><button class="btn orange" type="submit">Submit for screening</button><p id="videoPostStatus" role="status"></p></form>`);
@@ -190,21 +207,20 @@ async function fetchVideoPage(reset){
  }catch{
   if(request!==feedRequest)return pendingFeed;
   // Keep the current list on screen. Rendering here would restart playback and request the page again.
-  if(!reset){videoLoading=false;moreFailedAt=Date.now();notify('More videos could not load. Try again shortly.');return}
-  videoFeedError='Videos could not load. Please refresh to try again.';
+  if(!reset){videoLoading=false;moreFailedAt=Date.now();notify('More videos are temporarily unavailable. Try again shortly.');return}
+  videoFeedError='Videos are temporarily unavailable.';
+  if(communityVideos.length)notify('Feed refresh is temporarily unavailable. Showing earlier videos.');
  }
  videoLoading=false;updateFeed();
 }
 async function uploadVideoFile({file,title,kind,skill:videoSkill,courseId='',status}){
  if(!file?.size||file.size>(kind==='short'?30:200)*1024*1024)throw Error('Choose a video within the size limit.');
  status.textContent='Preparing upload…';
- const r=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title,kind,skill:videoSkill,courseId,size:file.size})});
- const prepared=await r.json();if(!r.ok)throw Error(prepared.error);
+ const prepared=await featureRequest('Video upload','/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'prepare',title,kind,skill:videoSkill,courseId,size:file.size})});
  status.textContent='Uploading video. Keep this page open…';
  await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('PUT',prepared.uploadUrl);xhr.setRequestHeader('Content-Type','video/mp4');xhr.upload.onprogress=e=>{if(e.lengthComputable)status.textContent=`Uploading ${Math.round(e.loaded/e.total*100)}%…`;};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed. Please try again.'));xhr.onerror=()=>reject(Error('Connection interrupted. Please try again.'));xhr.send(file);});
  status.textContent='Submitting for screening…';
- const done=await fetch('/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});
- const result=await done.json();if(!done.ok)throw Error(result.error);
+ await featureRequest('Video submission','/api/videos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'publish',id:prepared.id})});
  return prepared.id;
 }
 document.addEventListener('submit',async event=>{
