@@ -8,7 +8,38 @@ function coursesPage(){
   const lessons=(course.lessons||[]).map((lesson,index)=>`<button class="btn light" type="button" data-course-video="${esc(lesson.id)}">▶ Lesson ${index+1}: ${esc(lesson.title)} · ${Math.ceil(Number(lesson.duration)||0)}s</button>`).join(' ');
   return `<article class="card course-card"><div class="skill-icon" style="background:${category.color}">${category.icon}</div><span class="eyebrow">${esc(category.name)}</span><h3>${esc(course.title)}</h3><p>${esc(course.description)}</p><div class="course-footer"><span>By ${esc(course.tutorName)}</span><strong>₹${Number(course.price).toLocaleString('en-IN')}</strong></div>${lessons?`<div class="course-lessons"><strong>Video lessons</strong><p>${lessons}</p></div>`:'<p class="mini-note">No video lessons published yet.</p>'}${ownCourse?`<button class="btn outline" type="button" data-add-course-video="${esc(course.id)}">+ Add long video</button>`:''}<p class="mini-note">Video lessons are public after screening. Checkout and enrollment are not available yet.</p></article>`;
  }).join('');
- return `<div class="page-head"><div><div class="eyebrow">MADE BY TUTORS</div><h1>Courses</h1><p>Courses and video lessons created by COSKI tutors.</p></div></div>${courseCatalogError?`<div class="empty">${courseCatalogError}<p><button class="btn light" id="retryCourses">Retry</button></p></div>`:`<div class="grid course-grid">${listings||`<div class="empty"><strong>${courseCatalogLoading?'Loading courses…':'No tutor courses yet'}</strong>When a tutor publishes a course, it will appear here.</div>`}</div>`}${canTeach?`<div class="section-title"><div><h2>Publish your course</h2><p>Add a long video lesson now, or add lessons later.</p></div></div><form id="courseForm" class="card profile-panel"><label for="courseSkill">Skill</label><select id="courseSkill" name="skill" required>${skills.map(item=>`<option value="${item.id}">${item.name}</option>`).join('')}</select><label for="courseTitle">Course title</label><input id="courseTitle" name="title" maxlength="100" required><label for="courseDescription">What does your course cover?</label><textarea id="courseDescription" name="description" maxlength="500" required></textarea><label for="coursePrice">Price in INR</label><input id="coursePrice" name="price" type="number" min="0" max="100000" step="1" required><label for="courseVideoTitle">First video lesson title (optional)</label><input id="courseVideoTitle" name="videoTitle" maxlength="100" placeholder="Introduction to your course"><label for="courseVideoFile">Add a long MP4 lesson (optional, up to 20 minutes and 200 MB)</label><input id="courseVideoFile" name="video" type="file" accept="video/mp4,.mp4"><label><input type="checkbox" name="rights" value="yes"> I own this video or have permission to share it.</label><button class="btn orange" type="submit">Publish course</button><p id="courseStatus" role="status"></p><p class="mini-note">Uploaded lessons are public after screening. Payments and enrollment are not available yet.</p></form>`:''}`;
+ return `<div class="page-head"><div><div class="eyebrow">MADE BY TUTORS</div><h1>Courses</h1><p>Courses and video lessons created by COSKI tutors.</p></div></div>${courseCatalogError?`<div class="empty">${courseCatalogError}<p><button class="btn light" id="retryCourses">Retry</button></p></div>`:`<div class="grid course-grid">${listings||`<div class="empty"><strong>${courseCatalogLoading?'Loading courses…':'No tutor courses yet'}</strong>When a tutor publishes a course, it will appear here.</div>`}</div>`}${canTeach?`<div class="section-title"><div><h2>Publish your course</h2><p>Add a long video lesson now, or add lessons later.</p></div></div>${courseFormMarkup()}`:''}`;
+}
+
+function courseFormMarkup() {
+  return `<form id="courseForm" class="card profile-panel">
+    <label for="courseSkill">Skill</label>
+    <select id="courseSkill" name="skill" required>${skills.map(item=>`<option value="${item.id}" ${item.id===state.tutorProfile?.skill?'selected':''}>${item.name}</option>`).join('')}</select>
+    <label for="courseTitle">Course title</label>
+    <input id="courseTitle" name="title" maxlength="100" required>
+    <label for="courseDescription">What does your course cover?</label>
+    <textarea id="courseDescription" name="description" maxlength="500" required></textarea>
+    <label for="coursePrice">Price in INR (enter 0 for a free course)</label>
+    <input id="coursePrice" name="price" type="number" min="0" max="100000" step="1" required>
+    <details class="first-lesson">
+    <summary>Add a video lesson (optional)</summary>
+    <label for="courseVideoTitle">Lesson title</label>
+    <input id="courseVideoTitle" name="videoTitle" maxlength="100" placeholder="Introduction to your course">
+    <label for="courseVideoFile">MP4 file, up to 20 minutes and 200 MB</label>
+    <input id="courseVideoFile" name="video" type="file" accept="video/mp4,.mp4">
+    <label><input type="checkbox" name="rights" value="yes"> I own this video or have permission to share it.</label>
+    </details>
+    <button class="btn orange" type="submit">Publish course</button>
+    <p id="courseStatus" role="status"></p>
+    <p class="mini-note">Uploaded lessons are public after screening. Payments and enrollment are not available yet.</p></form>`;
+}
+
+function openCourseCreator() {
+  openModal(`<div class="modal-header">
+    <h2>New course</h2>
+    <button class="close" data-action="close-modal" aria-label="Close">&times;</button>
+  </div>${courseFormMarkup()}`);
+  document.getElementById('courseTitle').focus();
 }
 
 async function loadCourseCatalog(){
@@ -57,17 +88,22 @@ document.addEventListener('submit',async event=>{
    try{await saveNow()}catch(error){state.courses=previous;throw error}
    if(file?.size){
     try{
-     await uploadVideoFile({file,title:String(data.get('videoTitle')||'').trim()||`${title} — lesson 1`,kind:'long',skill:course.skill,courseId:course.id,status});
+     await uploadVideoFile({file,title:String(data.get('videoTitle')||'').trim()||title,kind:'long',skill:course.skill,courseId:course.id,status});
      notify('Course created. Video lesson is screening.');
-    }catch(error){notify(`Course created, but the video did not upload: ${error.message}`);await loadCourseCatalog();return}
+    } catch (error) {
+      notify(`Course saved. Video upload failed. ${error.message}`);
+    }
    }else notify('Course created. Add a video lesson whenever you are ready.');
-   await loadCourseCatalog();
+   if (form.isConnected && modalRoot.contains(form)) closeModal();
+   if (page === 'profile') render();
+   else if (page === 'courses') await loadCourseCatalog();
   }else{
    const course=(state.courses||[]).find(item=>item.id===form.dataset.courseId);
    if(!course)throw Error('Course unavailable. Reload and try again.');
    if(data.get('rights')!=='yes')throw Error('Confirm that you have permission to share this video.');
    await uploadVideoFile({file:data.get('video'),title:String(data.get('title')||'').trim(),kind:'long',skill:course.skill,courseId:course.id,status});
    status.textContent='Uploaded. This lesson will appear in your course after screening.';
+   form.reset();
    notify('Lesson uploaded. Screening in progress.');
   }
  }catch(error){status.textContent=error.message}finally{courseUploadBusy=false;if(button.isConnected)button.disabled=false}
