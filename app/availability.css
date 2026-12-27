@@ -1,0 +1,82 @@
+/* Text labels stay readable even without color or an icon. */
+.dev-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #fff0d4;
+  color: #794006;
+  font: 700 12px/1.3 'DM Sans', system-ui, sans-serif;
+  letter-spacing: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.dev-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b96109;
+}
+.feature-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #42576e;
+}
+.feature-card > .dev-badge, .pitch-grid .dev-badge { margin-top: 14px; }
+.teach-section .feature-status { color: white; }
+.earnings-row { align-items: center; gap: 8px; flex-wrap: wrap; }
+.auth-card .feature-status { margin: -6px 0 20px; }
+.profile-panel .feature-status { margin: 0 0 16px; }
+[data-panel="courses"] > .feature-status { margin: 0 0 16px; }
+.profile-empty .dev-badge { margin-top: 10px; }
+
+/* Temporary failures stay next to the affected control. */
+.google-button.service-offline, .auth-card button.service-offline:disabled {
+  background: #fff0eb;
+  color: #8b321b;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+  padding: 12px;
+  opacity: 1;
+  white-space: normal;
+  cursor: default;
+}
+.auth-card #authStatus:not(:empty) { font-size: 13px !important; color: #42576e !important; }
+.playback-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.reel-item .playback-status {
+  position: absolute;
+  inset: 40% 80px auto 16px;
+  margin: 0;
+  transform: translateY(-50%);
+  color: white;
+  text-shadow: 0 1px 3px #101c31;
+}
+
+@media (max-width: 1050px) {
+  .profile-switch .dev-badge { font-size: 11px; padding: 3px 6px; }
+  .profile-switch .dev-badge::before { display: none; }
+}
+@media (max-width: 720px) {
+  .profile-switch [data-section="earnings"] svg { display: none; }
+  .profile-switch .dev-badge { order: -1; font-size: 10px; padding-inline: 5px; }
+}
+
+.reel-item .playback-status { z-index: 2; }

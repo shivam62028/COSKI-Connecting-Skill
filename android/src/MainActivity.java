@@ -51,6 +51,7 @@ import android.window.OnBackInvokedCallback;
 
 /** Shows the COSKI site full screen and adds what a web page cannot do on Android. */
 public class MainActivity extends Activity {
+    static final String SITE="https://coski-azure.vercel.app";
     private static final int PICK_VIDEO = 10;
     private static final int OLDEST_WEBVIEW = 88;
     private static final int NAVY = 0xff14263e, CORAL = 0xffff8058, SLATE = 0xff4d6178;
@@ -79,7 +80,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        site = Uri.parse(getString(R.string.site));
+        site = Uri.parse(SITE);
         buildLayout();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, new OnBackInvokedCallback() {

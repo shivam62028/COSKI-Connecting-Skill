@@ -35,10 +35,28 @@ function shortsPage(){
  const list=window.currentShortList=feedItems();
  shortIndex=Math.max(0,Math.min(shortIndex,Math.max(0,list.length-1)));
  const head=`<div class="reel-head"><h1>Videos</h1>${topicChips(reelTopics())}</div>`;
- if(!list.length)return head+`<div class="reel-empty">${videoLoading?'<div class="loading"><span class="ring"></span></div>':videoFeedError?emptyState('Videos could not load','Check your connection and try again.','<button class="btn primary" data-retry>Try again</button>'):emptyState(feedKey?'No videos here yet':'No videos yet',feedKey?'Be the first to teach this.':'Yours could be the first. A minute is enough.',`<button class="btn primary" data-create="${skill(filter)?filter:''}">Post a video</button>`)}</div>`;
+ if(!list.length)return head+`<div class="reel-empty">${videoLoading?'<div class="loading"><span class="ring"></span></div>':videoFeedError?emptyState('Videos are temporarily unavailable','Check your connection and try again.','<button class="btn primary" data-retry>Try again</button>'):emptyState(feedKey?'No videos here yet':'No videos yet',feedKey?'Be the first to teach this.':'Yours could be the first. A minute is enough.',`<button class="btn primary" data-create="${skill(filter)?filter:''}">Post a video</button>`)}</div>`;
  return head+`<div class="reel-feed" id="reelFeed" role="region" aria-label="Skill videos. Scroll down for the next video" tabindex="0">${list.map(reelCard).join('')}</div>`;
 }
 let reelSound=false,appendReels=()=>false,resumeReel=()=>{};
+function showPlaybackStatus(video) {
+ const notice=document.createElement('div');
+ notice.className='playback-status';
+ notice.setAttribute('role','status');
+ notice.innerHTML='Video temporarily unavailable <button type="button" class="btn light">Retry</button>';
+ const failed=()=>{
+  if(video.getAttribute('src') && !notice.isConnected)video.after(notice);
+ };
+ video.addEventListener('error',failed);
+ video.addEventListener('loadedmetadata',()=>notice.remove());
+ notice.querySelector('button').onclick=()=>{
+  notice.remove();
+  reelPausedId=null;
+  video.load();
+  video.play().catch(()=>{}); // Playback can require a separate tap. Media errors restore the notice.
+ };
+ if(video.error)failed();
+}
 function bindReelFeed(){
  const feed=document.getElementById('reelFeed');if(!feed)return;
  const cards=[];
@@ -77,6 +95,7 @@ function bindReelFeed(){
  };
  const bindCard=card=>{
   const video=card.querySelector('video'),tap=card.querySelector('[data-reel-play]'),seek=card.querySelector('.reel-seek'),full=card.querySelector('[data-reel-full]');
+  showPlaybackStatus(video);
   cards.push(card);showSound(card);
   tap.onclick=()=>toggleVideo(card);
   card.querySelector('[data-reel-mute]').onclick=()=>setSound(!reelSound);
@@ -255,7 +274,7 @@ async function fetchVideoPage(reset){
   if(request!==feedRequest)return pendingFeed;
   // Keep the current list on screen. Rendering here would restart playback and request the page again.
   if(!reset){videoLoading=false;moreFailedAt=Date.now();notify('More videos could not load. Try again shortly.');return}
-  videoFeedError='Videos could not load. Please refresh to try again.';
+  videoFeedError='Videos are temporarily unavailable. Please refresh to try again.';
  }
  videoLoading=false;updateFeed();
 }

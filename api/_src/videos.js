@@ -64,7 +64,7 @@ export async function videoHandler(request,context) {
   if(input.action==='permissions')return reply(200,{reviewer,reasons});
   if(input.action==='my-videos'){
    const videos=(await listOwnedVideos(identity.id)).map(v=>({
-    id:v.id,title:v.title,kind:v.kind,status:v.status,
+    id:v.id,title:v.title,kind:v.kind,status:v.status,courseId:v.courseId,duration:v.duration,
     reason:v.scan?.reason||v.report?.reason||'',
     createdAt:v.createdAt,queuedAt:v.queuedAt,scanStartedAt:v.scanStartedAt
    }));

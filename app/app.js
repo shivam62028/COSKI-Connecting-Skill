@@ -84,7 +84,7 @@ async function loadTutors(){
  if(tutorsLoading)return;
  tutorsLoading=true;tutorsError='';
  try{const response=await fetch('/api/tutors');if(!response.ok)throw Error();tutorDirectory=(await response.json()).tutors||[]}
- catch{tutorsError='Tutors could not load.'}
+ catch{tutorsError='Tutors are temporarily unavailable.'}
  finally{tutorsLoading=false;if(page==='tutors')render()}
 }
 function tutorsPage(){
@@ -93,15 +93,19 @@ function tutorsPage(){
   return `<article class="person"><div class="person-top">${avatar(tutor.name)}<div><h2>${esc(tutor.name)}</h2><p>${esc(topic.name)}</p></div>${tutor.price?`<strong>${rupees(tutor.price)}<small>per session</small></strong>`:''}</div><h3>${esc(tutor.headline)}</h3><p>${esc(tutor.about||tutor.bio)}</p></article>`;
  }).join('');
  const invite=teaches()?'<button class="btn primary" data-page="studio">Write your tutor profile</button>':'';
- return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}${tutorsError?emptyState(tutorsError,'Check your connection and try again.','<button class="btn" data-retry-tutors>Try again</button>'):cards?`<p class="lead">Booking and payments are not available yet.</p><div class="people">${cards}</div>`:tutorsLoading?'<p class="lead">Loading tutors…</p>':emptyState('No tutors yet','Tutors appear here once they write a profile.',invite)}`;
+ return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}${developmentStatus('1:1 bookings and payments')}${tutorsError?emptyState(tutorsError,'Check your connection and try again.','<button class="btn" data-retry-tutors>Try again</button>'):cards?`<div class="people">${cards}</div>`:tutorsLoading?'<p class="lead">Loading tutors…</p>':emptyState('No tutors yet','Tutors appear here once they write a profile.',invite)}`;
 }
 function studioPage(){
  const offer=state.tutorProfile||{};
- return `<div class="page-head"><h1>Tutor profile</h1><p>This is what learners see under Tutors.</p></div><form id="tutorProfileForm" class="form"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (₹)</label><input id="teachPrice" name="price" type="number" inputmode="numeric" min="1" max="100000" value="${Number(offer.price)||''}" required><label for="teachHeadline">Headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="Chess for complete beginners" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="What will a learner be able to do after a few sessions?">${esc(offer.about||'')}</textarea><button class="btn primary" type="submit">Save tutor profile</button><p class="hint">Payments and bookings are not available yet.</p></form><div class="rows"><button data-page="courses">${glyph('graduation-cap')}<span>Your courses</span>${glyph('chevron-right')}</button></div>`;
+ return `<div class="page-head"><h1>Tutor profile</h1><p>This is what learners see under Tutors.</p></div><form id="tutorProfileForm" class="form"><label for="teachSkill">Skill you teach</label><select id="teachSkill" name="skill" required><option value="">Choose a skill</option>${skills.map(item=>`<option value="${item.id}" ${offer.skill===item.id?'selected':''}>${item.name}</option>`).join('')}</select><label for="teachPrice">Price per session (₹)</label><input id="teachPrice" name="price" type="number" inputmode="numeric" min="1" max="100000" value="${Number(offer.price)||''}" required><label for="teachHeadline">Headline</label><input id="teachHeadline" name="headline" maxlength="80" required placeholder="Chess for complete beginners" value="${esc(offer.headline||'')}"><label for="teachAbout">About your lessons</label><textarea id="teachAbout" name="about" maxlength="400" required placeholder="What will a learner be able to do after a few sessions?">${esc(offer.about||'')}</textarea><button class="btn primary" type="submit">Save tutor profile</button>${developmentStatus('Bookings, payments and tutor verification')}</form><div class="rows"><button data-page="courses">${glyph('graduation-cap')}<span>Your courses</span>${glyph('chevron-right')}</button></div>`;
 }
 function editProfileForm(){
  return `<form id="profileForm" class="form"><label for="profileName">Your name</label><input id="profileName" name="name" maxlength="60" autocomplete="name" value="${esc(state.name)}" required><label for="profileBio">About you</label><textarea id="profileBio" name="bio" maxlength="220" placeholder="What are you learning or teaching?">${esc(state.bio)}</textarea><label for="profileRole">How you use COSKI</label><select id="profileRole" name="role"><option value="learner" ${state.role==='learner'?'selected':''}>I’m here to learn</option><option value="tutor" ${state.role==='tutor'?'selected':''}>I’m here to teach</option><option value="both" ${state.role==='both'?'selected':''}>Both</option></select><button class="btn primary" type="submit">Save profile</button></form>`;
 }
+function developmentStatus(feature) {
+ return `<div class="feature-status">${esc(feature)} <span class="dev-badge">In development</span></div>`;
+}
+
 function profilePage(){
  const guest=!storageKey;
  if(guest)return `<div class="page-head"><h1>Profile</h1></div>${emptyState('You’re browsing as a guest','Join to post videos, comment and connect with other learners.','<div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>')}<div class="rows"><a href="/privacy.html">${glyph('shield-check')}<span>Privacy and community rules</span>${glyph('chevron-right')}</a></div>`;

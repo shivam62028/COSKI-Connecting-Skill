@@ -1,4 +1,5 @@
 <resources>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://coski-azure.vercel.app\"}}]</string>
     <style name="CoskiBase" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#b83c12</item>
         <item name="android:windowBackground">@drawable/launch</item>

@@ -37,10 +37,8 @@ function prepareSignup() {
   return true;
 }
 async function post(action, data) {
-  const response = await fetch('/api/auth/'+action, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'same-origin'});
-  const result = await response.json().catch(()=>({}));
-  if (!response.ok) throw new Error(result.error || 'Please try again.');
-  return result;
+  return featureRequest(action === 'google' ? 'Google sign-in' : 'Email sign-in',
+    '/api/auth/'+action, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'same-origin'});
 }
 async function requestCode() {
   if (!prepareSignup()) return;
@@ -84,7 +82,7 @@ async function startGoogle() {
   const config = await response.json();
   if (!config.otpEnabled) {
     sendButton.disabled = true;
-    sendButton.textContent = 'Email codes available soon';
+    sendButton.textContent = 'Email codes are temporarily unavailable';
   }
   if (!config.googleClientId) {
     googleArea.hidden = true;

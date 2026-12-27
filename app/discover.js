@@ -7,18 +7,18 @@ function homePage(){
  ensureFeed();
  const first=storageKey?state.name.trim().split(/\s+/)[0]:'';
  const list=feedItems(),narrowed=Boolean(feedKey);
- if(narrowed||query)return `<div class="page-head"><h1>${query?'Search results':'Videos'}</h1></div>${topicChips(['All',...skills.map(s=>s.id)])}${list.length?`<div class="video-grid">${list.map(video=>videoCard(video)).join('')}</div>${videoHasMore?'<button class="btn wide" id="loadMoreVideos">Load more videos</button>':''}`:videoLoading?'<div class="loading"><span class="ring"></span></div>':videoFeedError?emptyState('Videos could not load','Check your connection and try again.','<button class="btn" data-retry>Try again</button>'):emptyState(query?'No matching videos':'No videos in this topic yet',query?'Try another word or topic.':'Post the first one.')}`;
+ if(narrowed||query)return `<div class="page-head"><h1>${query?'Search results':'Videos'}</h1></div>${topicChips(['All',...skills.map(s=>s.id)])}${list.length?`<div class="video-grid">${list.map(video=>videoCard(video)).join('')}</div>${videoHasMore?'<button class="btn wide" id="loadMoreVideos">Load more videos</button>':''}`:videoLoading?'<div class="loading"><span class="ring"></span></div>':videoFeedError?emptyState('Videos are temporarily unavailable','Check your connection and try again.','<button class="btn" data-retry>Try again</button>'):emptyState(query?'No matching videos':'No videos in this topic yet',query?'Try another word or topic.':'Post the first one.')}`;
  const greeting=`<div class="page-head home-head"><h1>${first?'Hi '+esc(first):'Learn a skill in a minute'}</h1></div>`;
  if(!list.length){
   if(videoLoading)return greeting+'<div class="loading"><span class="ring"></span></div>';
-  if(videoFeedError)return greeting+emptyState('Videos could not load','Check your connection and try again.','<button class="btn" data-retry>Try again</button>');
+  if(videoFeedError)return greeting+emptyState('Videos are temporarily unavailable','Check your connection and try again.','<button class="btn" data-retry>Try again</button>');
   return greeting+`<section class="starter"><h2>No videos yet. Yours could be the first.</h2><p>Pick an idea and record it on your phone. A minute is enough.</p></section><div class="ideas">${skills.map(item=>`<button data-create="${item.id}">${skillTile(item)}<span><strong>${item.idea}</strong><small>${item.name}</small></span>${glyph('chevron-right')}</button>`).join('')}</div>`;
  }
  const [lead,...rest]=list;
  return greeting+videoCard(lead,true)+`<div class="section-row"><h2 class="section">Skills</h2><button class="text-link" data-action="goal-modal">Choose yours</button></div><div class="skill-strip">${skills.map(item=>`<button data-skill="${item.id}">${skillTile(item,26)}<span>${item.name}</span></button>`).join('')}</div><div class="section-row"><h2 class="section">Latest videos</h2><button class="text-link" data-page="shorts">Play all</button></div><div class="video-grid">${rest.slice(0,12).map(video=>videoCard(video)).join('')}</div>`;
 }
 function explorePage(){
- return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}<div class="skill-grid">${skills.map(item=>`<button data-skill="${item.id}" style="${tint(item)}">${glyph(item.glyph,34)}<strong>${item.name}</strong></button>`).join('')}</div><div class="rows"><button data-action="goal-modal">${glyph('target')}<span>Skills I want to learn</span>${state.goals.length?`<small>${state.goals.length}</small>`:''}${glyph('chevron-right')}</button></div>`;
+ return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}${developmentStatus('Progress tracking, tests and certificates')}<div class="skill-grid">${skills.map(item=>`<button data-skill="${item.id}" style="${tint(item)}">${glyph(item.glyph,34)}<strong>${item.name}</strong></button>`).join('')}</div><div class="rows"><button data-action="goal-modal">${glyph('target')}<span>Skills I want to learn</span>${state.goals.length?`<small>${state.goals.length}</small>`:''}${glyph('chevron-right')}</button></div>`;
 }
 /* Show a real frame on each cover once it scrolls into view. The tinted icon stays if that fails. */
 const coverFrames=new Map();

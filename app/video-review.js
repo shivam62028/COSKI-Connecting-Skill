@@ -1,9 +1,8 @@
 let videoPermissions;
 async function moderation(action, fields={}) {
- const response=await fetch('/api/videos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
- const result=await response.json();
- if(!response.ok)throw new Error(result.error||'Please try again.');
- return result;
+ return featureRequest(action==='report'?'Reporting':'Video review','/api/videos',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})
+ });
 }
 function showReviewAccess(){
  const button=document.querySelector('#reviewVideos');
@@ -13,7 +12,7 @@ async function loadReviewAccess(){
  try{
   videoPermissions=await moderation('permissions');
   showReviewAccess();
- }catch{notify('Video reporting unavailable. Please reload.')}
+ }catch{notify('Video reporting is temporarily unavailable. Please reload.')}
 }
 function reasonMenu(){
  return `<select name="reason" required aria-label="Reason"><option value="">Choose a reason</option>${videoPermissions.reasons.map(r=>`<option>${esc(r)}</option>`).join('')}</select>`;
@@ -65,7 +64,9 @@ document.addEventListener('click',async e=>{
  if(!button)return;
  try{
   if(button.id==='reviewVideos')return await showQueue();
-  if(!videoPermissions)return joinSheet('You need an account to report a video.');
+  if(!storageKey)return joinSheet('You need an account to report a video.');
+  if(!videoPermissions)await loadReviewAccess();
+  if(!videoPermissions)return;
   openModal(sheetHeader('Report video')+`<p>A reviewer will look at it.</p><form id="reportVideo" class="form"><label>Reason${reasonMenu()}</label><button class="btn primary wide">Send report</button></form>`);
   document.querySelector('#reportVideo').onsubmit=event=>{
    event.preventDefault();
