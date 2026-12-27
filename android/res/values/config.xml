@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">COSKI</string>
+    <string name="site">https://coski-azure.vercel.app</string>
+    <string name="shortcut_videos">Videos</string>
+    <string name="shortcut_learn">Skills</string>
+    <string name="shortcut_inbox">Inbox</string>
+    <color name="navy">#14263e</color>
+</resources>

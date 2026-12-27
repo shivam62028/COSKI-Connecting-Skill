@@ -1,20 +1,28 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.coski.learn" android:versionCode="7" android:versionName="2.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.coski.learn" android:versionCode="8" android:versionName="2.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <queries>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService"/></intent>
         <package android:name="com.android.chrome"/>
     </queries>
-    <application android:label="COSKI" android:icon="@drawable/coski" android:theme="@style/Coski" android:usesCleartextTraffic="false" android:allowBackup="false" android:enableOnBackInvokedCallback="true">
+    <application android:label="@string/app_name" android:icon="@mipmap/icon" android:theme="@style/Coski" android:usesCleartextTraffic="false" android:allowBackup="false" android:enableOnBackInvokedCallback="true">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
-        <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize"/>
-        <activity android:name=".LauncherActivity" android:exported="true" android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize">
+        <activity android:name=".MainActivity" android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|density|layoutDirection|uiMode">
+        </activity>
+        <activity android:name=".LauncherActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Opens shared COSKI links in the app. Verified by app/.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="coski-azure.vercel.app" android:path="/portal.html"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity>
     </application>
 </manifest>
-
-

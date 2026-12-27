@@ -32,7 +32,7 @@ public final class LauncherActivity extends Activity {
                     return;
                 }
                 // The browser validates the site association before hiding its address bar.
-                new TrustedWebActivityIntentBuilder(Uri.parse(MainActivity.SITE + "/"))
+                new TrustedWebActivityIntentBuilder(launchUrl())
                     .setToolbarColor(0xffffffff)
                     .setNavigationBarColor(0xffffffff)
                     .build(session).launchTrustedWebActivity(LauncherActivity.this);
@@ -56,7 +56,7 @@ public final class LauncherActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setGravity(Gravity.CENTER);
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.wordmark);
+        logo.setImageResource(R.drawable.mark);
         logo.setContentDescription("COSKI");
         float density = getResources().getDisplayMetrics().density;
         panel.addView(logo, Math.round(128*density), Math.round(42*density));
@@ -71,11 +71,20 @@ public final class LauncherActivity extends Activity {
         else useWebView();
     }
 
+    private Uri launchUrl() {
+        Uri link = getIntent().getData();
+        if (link != null && "https".equals(link.getScheme())
+                && "coski-azure.vercel.app".equals(link.getHost())
+                && (link.getPort() == -1 || link.getPort() == 443)
+                && "/portal.html".equals(link.getPath())) return link;
+        return Uri.parse(MainActivity.SITE + "/");
+    }
+
     private void useWebView() {
         if (launched || isFinishing() || isDestroyed()) return;
         handler.removeCallbacks(timeout);
         launched = true;
-        startActivity(new Intent(this, MainActivity.class));
+        startActivity(new Intent(this, MainActivity.class).setData(launchUrl()));
         finish();
     }
 

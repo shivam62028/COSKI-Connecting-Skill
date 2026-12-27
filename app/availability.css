@@ -78,3 +78,5 @@
   .profile-switch [data-section="earnings"] svg { display: none; }
   .profile-switch .dev-badge { order: -1; font-size: 10px; padding-inline: 5px; }
 }
+
+.reel-item .playback-status { z-index: 2; }

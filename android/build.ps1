@@ -38,16 +38,10 @@ $libs=@(
 )
 Push-Location $PSScriptRoot
 try{
- if(!(Test-Path $secret) -and !(Test-Path $store)){
-    $bytes=New-Object byte[] 32
-    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-    [Convert]::ToBase64String($bytes) | ConvertTo-SecureString -AsPlainText -Force | ConvertFrom-SecureString | Set-Content $secret
-    $newStore=$true
+ if (!(Test-Path -LiteralPath $secret -PathType Leaf) -or !(Test-Path -LiteralPath $store -PathType Leaf)) {
+    throw 'Existing COSKI signing files upload.p12 and upload.dpapi are required.'
  }
- $env:COSKI_SIGNING_PASSWORD=(New-Object System.Net.NetworkCredential('upload',(Get-Content $secret | ConvertTo-SecureString))).Password
- if(!(Test-Path $store)){
-    Invoke-BuildTool keytool -genkeypair -keystore $store -storetype PKCS12 -alias upload '-storepass:env' COSKI_SIGNING_PASSWORD -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=COSKI Upload'
- }
+ $env:COSKI_SIGNING_PASSWORD=(New-Object System.Net.NetworkCredential('upload',(Get-Content -LiteralPath $secret | ConvertTo-SecureString))).Password
  Invoke-BuildTool "$tools\aapt2.exe" compile --dir res -o "$tmp\res.zip"
  $common=@('-I',$platform,'--manifest','AndroidManifest.xml',"$tmp\res.zip")
  Invoke-BuildTool "$tools\aapt2.exe" link -o "$tmp\unsigned.apk" --java "$tmp\gen" @common
