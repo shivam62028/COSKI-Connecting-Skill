@@ -9,8 +9,8 @@ const callApi = (action, call, extra={}) => featureRequest('Calling','/api/socia
 
 function callButtons(connection) {
  return `<div class="call-chat-controls" aria-label="Call controls">
-  <button type="button" class="btn small" data-call-mode="voice" data-call-peer="${esc(connection.id)}">Voice call</button>
-  <button type="button" class="btn small" data-call-mode="video" data-call-peer="${esc(connection.id)}">Video call</button>
+  <button type="button" class="btn small" data-call-mode="voice" data-call-peer="${esc(connection.id)}">${glyph('phone',18)}Voice call</button>
+  <button type="button" class="btn small" data-call-mode="video" data-call-peer="${esc(connection.id)}">${glyph('video',18)}Video call</button>
  </div>`;
 }
 

@@ -94,13 +94,13 @@ function jobsMarkup(topic) {
   return `<div class="op-grid">${matches.slice(0, opportunityLimit).map(job => `
     <article class="op-card"><p class="op-meta">${esc(job.company)}</p><h3>${esc(job.title)}</h3>
       <p>${esc(job.location || 'Check location eligibility')}${job.type ? ' · ' + esc(job.type.replaceAll('_', ' ')) : ''}</p>
-      <a class="btn" href="${esc(job.url)}">View on Remotive ↗</a></article>`).join('')}</div>
+      <a class="btn" href="${esc(job.url)}">View on Remotive${glyph('arrow-up-right')}</a></article>`).join('')}</div>
     ${matches.length > opportunityLimit ? '<button id="moreOpportunities" type="button" class="btn">Show more jobs</button>' : ''}`;
  });
  return `<h2>Remote jobs</h2><p class="op-meta">Listings from <a href="https://remotive.com/">Remotive</a>. Check the location requirements before applying.</p>${live}
   <div class="op-boards">
-   <a class="btn" href="https://www.linkedin.com/jobs/search/?${esc(search)}">Search LinkedIn Jobs India ↗</a>
-   <a class="btn" href="https://in.indeed.com/jobs${esc(indiaSearch)}">Search Indeed India ↗</a>
+   <a class="btn" href="https://www.linkedin.com/jobs/search/?${esc(search)}">Search LinkedIn Jobs India${glyph('arrow-up-right')}</a>
+   <a class="btn" href="https://in.indeed.com/jobs${esc(indiaSearch)}">Search Indeed India${glyph('arrow-up-right')}</a>
   </div>`;
 }
 
@@ -114,14 +114,14 @@ function competitionsMarkup(topic) {
     const started = event.start <= now;
     return `<article class="op-card"><p class="op-meta">${started ? 'In progress' : 'Upcoming'} · Online</p>
      <h3>${esc(event.title)}</h3><p>${started ? 'Ends' : 'Starts'} ${esc(date.format(started ? event.end : event.start))}</p>
-     <a class="btn" href="${esc(event.url)}">View event on ${contestSources[source]} ↗</a></article>`;
+     <a class="btn" href="${esc(event.url)}">View event on ${contestSources[source]}${glyph('arrow-up-right')}</a></article>`;
    }).join('')}</div>` : '';
   })}</section>`).join('');
  const sites = topic ? (contestSites[topic] || []) : Object.values(contestSites).flat();
  const directories = [...sites, ['Unstop', 'Competitions and challenges across skills', 'https://unstop.com/competitions']];
  return `${sections}<section class="op-source"><h2>Browse competition sites</h2>
   <div class="op-grid">${directories.map(([label, description, url]) => `<article class="op-card">
-   <h3>${label}</h3><p>${description}</p><a class="btn" href="${url}">Browse on ${label} ↗</a></article>`).join('')}</div></section>`;
+   <h3>${label}</h3><p>${description}</p><a class="btn" href="${url}">Browse on ${label}${glyph('arrow-up-right')}</a></article>`).join('')}</div></section>`;
 }
 
 function renderOpportunityResults() {
@@ -133,9 +133,8 @@ function renderOpportunityResults() {
 
 function opportunitiesPage() {
  const topic = selectedOpportunitySkill();
- return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}
-  <section class="opportunities"><div class="op-intro"><span class="op-kicker">CAREERS AND COMPETITIONS</span>
-    <h2>Put your skills to work</h2><p>Explore jobs and online competitions. Apply or register on the source site.</p></div>
+ return `${learnTabs()}${pageHead('Opportunities','Put your skills to work. Explore jobs and online competitions, then apply or register on the source site.')}
+  <section class="opportunities">
    <div class="op-controls">
     <div class="segments op-tabs" role="group" aria-label="Opportunity type">
       ${[['jobs','Jobs'],['competitions','Competitions']].map(([id,label]) => `<button type="button" data-opportunity-view="${id}" aria-pressed="${id === opportunityView}">${label}</button>`).join('')}

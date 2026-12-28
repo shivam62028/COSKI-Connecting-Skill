@@ -65,16 +65,16 @@ async function loadNetwork(){
  await refreshInbox();if(page==='network'&&!document.activeElement?.closest?.('#connectForm'))render();
 }
 function networkPage(){
- const head='<div class="page-head"><h1>Inbox</h1></div>';
+ const head=pageHead('Inbox');
  if(!storageKey)return head+emptyState('Sign in to see your inbox','Messages, connection requests and shared videos appear here.','<div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>');
  if(!inbox)return head+(inboxError?emptyState('Inbox could not load',esc(inboxError),'<button class="btn" id="retryInbox">Try again</button>'):'<div class="loading"><span class="ring"></span></div>');
  const name=item=>received(item)?item.fromName:item.toName;
  const requests=inbox.connections.filter(item=>item.status==='pending'&&received(item)),sent=inbox.connections.filter(item=>item.status==='pending'&&!received(item)),friends=inbox.connections.filter(item=>item.status==='accepted');
  const person=(item,extra)=>`<article>${avatar(name(item))}<span>${esc(name(item))}</span>${extra}</article>`;
- return head+(requests.length?`<h2 class="section">Wants to connect</h2><div class="rows">${requests.map(item=>person(item,`<button class="btn primary small" data-accept="${esc(item.id)}">Accept</button>`)).join('')}</div>`:'')
+ return head+'<div class="split"><div>'+(requests.length?`<h2 class="section">Wants to connect</h2><div class="rows">${requests.map(item=>person(item,`<button class="btn primary small" data-accept="${esc(item.id)}">Accept</button>`)).join('')}</div>`:'')
  +`<h2 class="section">Messages</h2>${friends.length?`<div class="rows">${friends.sort((a,b)=>(b.chat?.sentAt||'').localeCompare(a.chat?.sentAt||'')).map(item=>chatRow(item,name(item))).join('')}</div>`:'<p class="lead">Once you connect with someone, you can message them here.</p>'}`
- +`<h2 class="section">Shared videos</h2>${inbox.shares.length?`<div class="rows">${inbox.shares.map(item=>`<button data-open-shared="${esc(item.video)}"><span class="play-ring small"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.fromName)}, ${timeAgo(item.createdAt)}</small></span>${glyph('chevron-right')}</button>`).join('')}</div>`:'<p class="lead">Videos your connections send you will be here.</p>'}
- ${sent.length?`<h2 class="section">Sent requests</h2><div class="rows">${sent.map(item=>person(item,'<small>Request sent</small>')).join('')}</div>`:''}<form id="connectForm" class="form inline"><label for="connectEmail">Connect with someone on COSKI</label><div><input id="connectEmail" type="email" name="email" required autocomplete="off" placeholder="Their account email"><button class="btn">Send request</button></div></form>`;
+ +`<h2 class="section">Shared videos</h2>${inbox.shares.length?`<div class="rows">${inbox.shares.map(item=>`<button data-open-shared="${esc(item.video)}"><span class="play-ring small"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.fromName)}, ${timeAgo(item.createdAt)}</small></span>${glyph('chevron-right')}</button>`).join('')}</div>`:'<p class="lead">Videos your connections send you will be here.</p>'}</div>
+ <aside><form id="connectForm" class="form inline panel"><label for="connectEmail">Connect with someone on COSKI</label><div><input id="connectEmail" type="email" name="email" required autocomplete="off" placeholder="Their account email"><button class="btn primary">Send request</button></div></form>${sent.length?`<div><h2 class="section">Sent requests</h2><div class="rows">${sent.map(item=>person(item,'<small>Request sent</small>')).join('')}</div></div>`:''}</aside></div>`;
 }
 document.addEventListener('submit',async event=>{
  if(event.target.id!=='connectForm')return;
