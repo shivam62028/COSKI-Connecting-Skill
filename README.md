@@ -45,3 +45,9 @@ Add the Vercel origin under **Authorized JavaScript origins** for the same Googl
 ## Local development
 
 The frontend is static HTML, CSS, and JavaScript in `app/`. The backend runs on Vercel through `api/vercel.js`. Create the `coski_documents` table with `kind TEXT NOT NULL`, `id TEXT NOT NULL`, `doc JSONB NOT NULL`, and `PRIMARY KEY(kind,id)` before first use. Never commit `.env` files or service keys.
+
+### Voice and video calls
+
+Accepted connections can call from a conversation. Incoming calls appear while COSKI is open in the foreground. Calls try a direct WebRTC connection first. To support users whose networks require a relay, add the Cloudflare Realtime TURN key ID as `COSKI_TURN_KEY_ID` and its API token as `COSKI_TURN_API_TOKEN` in Vercel’s server environment, then redeploy. COSKI issues short-lived relay credentials only to participants in an active call. Keep the provider token out of frontend code and the repository.
+
+The browser-based Android experience uses browser permissions. The Android fallback WebView needs version 2.3.0 or newer to request camera and microphone permissions.
