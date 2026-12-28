@@ -7,7 +7,7 @@ const skills=[
  {id:'photography',name:'Photography',glyph:'camera',color:'#f7dded',ink:'#7a1f54',idea:'Shoot one object in three kinds of light'},
  {id:'other',name:'Other skills',glyph:'shapes',color:'#e1ebf2',ink:'#37485a',idea:'Teach any small thing you do well'}
 ];
-const pages=['home','shorts','explore','courses','tutors','network','studio','profile'];
+const pages=['home','shorts','explore','courses','tutors','opportunities','network','studio','profile'];
 // 0 in a browser, 1 for the first Android app (it draws its own logo bar), 2+ for the current one.
 const appShell=Number((navigator.userAgent.match(/CoskiAndroid\/(\d+)/)||[])[1]||0);
 const isGuest=()=>new URLSearchParams(location.search).get('demo')==='1';
@@ -78,7 +78,7 @@ function goalModal(){
 }
 
 /* Pages */
-const learnTabs=()=>`<div class="segments" role="group" aria-label="Learn">${[['explore','Skills'],['courses','Courses'],['tutors','Tutors']].map(([id,name])=>`<button data-page="${id}" aria-pressed="${page===id}">${name}</button>`).join('')}</div>`;
+const learnTabs=()=>`<div class="segments" role="group" aria-label="Learn">${[['explore','Skills'],['courses','Courses'],['tutors','Tutors'],['opportunities','Opportunities']].map(([id,name])=>`<button data-page="${id}" aria-pressed="${page===id}">${name}</button>`).join('')}</div>`;
 const emptyState=(title,text,action='')=>`<div class="empty"><h2>${title}</h2><p>${text}</p>${action}</div>`;
 async function loadTutors(){
  if(tutorsLoading)return;
@@ -121,13 +121,13 @@ function render(){
  reelFeedCleanup();if(page!=='shorts')reelPausedId=null;
  document.body.dataset.view=page;
  document.querySelectorAll('.side-nav [data-page],.dock [data-page]').forEach(button=>{
-  const on=button.dataset.page===page||(button.dataset.group==='learn'&&['courses','tutors'].includes(page));
+  const on=button.dataset.page===page||(button.dataset.group==='learn'&&['courses','tutors','opportunities'].includes(page));
   button.classList.toggle('active',on);on?button.setAttribute('aria-current','page'):button.removeAttribute('aria-current');
  });
  document.getElementById('sideName').textContent=state.name||'Your profile';
  document.getElementById('sideRole').textContent=state.role==='both'?'Learner and tutor':state.role==='tutor'?'Tutor':'Learner';
  document.getElementById('studioNav').hidden=!teaches();
- const views={home:homePage,shorts:shortsPage,courses:coursesPage,explore:explorePage,tutors:tutorsPage,network:networkPage,studio:studioPage,profile:profilePage};
+ const views={home:homePage,shorts:shortsPage,courses:coursesPage,explore:explorePage,tutors:tutorsPage,opportunities:opportunitiesPage,network:networkPage,studio:studioPage,profile:profilePage};
  app.innerHTML=(views[page]||homePage)();
  document.querySelectorAll('.own').forEach(el=>el.textContent=initials(state.name));
  if(page==='shorts')bindReelFeed();else loadCovers();
@@ -148,6 +148,7 @@ function openPage(next){
  render();window.scrollTo(0,0);
  if(page==='courses')loadCourseCatalog();
  if(page==='tutors')loadTutors();
+ if(page==='opportunities')loadOpportunityFeeds();
  if(page==='network')loadNetwork();
 }
 const pageUrl=id=>location.pathname+location.search+(id==='home'?'':'#'+id);
@@ -247,7 +248,7 @@ async function hydrateFromServer(){
  try{
   const response=await fetch('/api/profile');if(response.status===401){
    const shared=new URLSearchParams(location.search).get('video');
-   location.replace(shared?'/portal.html?demo=1&video='+encodeURIComponent(shared):'/signin.html');return;
+   location.replace(shared?'/portal.html?demo=1&video='+encodeURIComponent(shared):page==='opportunities'?'/portal.html?demo=1#opportunities':'/signin.html');return;
   }
   if(!response.ok)throw Error();
   const data=await response.json();if(!data.profile||!data.account?.id)throw Error();
