@@ -164,12 +164,14 @@ function go(next){
 }
 let skipPop=false;
 addEventListener('popstate',()=>{
+ if(currentCall)closeCall(!currentCall.outgoing && !currentCall.answering ? 'call-decline' : 'call-end');
  if(skipPop){skipPop=false;return}
  if(modalRoot.firstChild){skipPop=true;history.forward();closeModal();return}
  openPage(location.hash.slice(1)||'home');window.scrollTo(0,history.state?.y||0);
 });
 // The Android Back button asks this first. True means COSKI handled it.
 window.coskiBack=()=>{
+ if(closeCall(currentCall && !currentCall.outgoing && !currentCall.answering ? 'call-decline' : 'call-end'))return true;
  if(modalRoot.firstChild){closeModal();return true}
  if(document.body.classList.contains('searching')){openPage('home');return true}
  return false;
@@ -221,7 +223,7 @@ document.getElementById('globalSearch').addEventListener('input',event=>{
 });
 document.addEventListener('keydown',event=>{
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();document.getElementById('globalSearch').focus()}
- if(event.key==='Escape'){if(modalRoot.firstChild)closeModal();else document.body.classList.remove('searching')}
+ if(event.key==='Escape'){if(currentCall){window.coskiBack();return}if(modalRoot.firstChild)closeModal();else document.body.classList.remove('searching')}
  // Keep keyboard focus inside an open sheet.
  const modal=modalRoot.querySelector('.modal');
  if(event.key==='Tab'&&modal){

@@ -1,5 +1,6 @@
 package in.coski.learn;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -9,6 +10,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -31,6 +33,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -48,11 +51,13 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
+import java.util.ArrayList;
 
 /** Shows the COSKI site full screen and adds what a web page cannot do on Android. */
 public class MainActivity extends Activity {
     static final String SITE="https://coski-azure.vercel.app";
     private static final int PICK_VIDEO = 10;
+    private static final int CALL_MEDIA = 11;
     private static final int OLDEST_WEBVIEW = 88;
     private static final int NAVY = 0xff14263e, CORAL = 0xffff8058, SLATE = 0xff4d6178;
 
@@ -63,6 +68,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private WebView web;
     private ValueCallback<Uri[]> chooser;
+    private PermissionRequest pendingCallMedia;
     private Uri recording;
     private String startUrl;
     private int insetLeft, insetTop, insetRight, insetBottom, keyboard;
@@ -255,7 +261,63 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean trustedCallPage(PermissionRequest request) {
+        if (web == null || web.getUrl() == null || !trusted(request.getOrigin())) return false;
+        Uri page = Uri.parse(web.getUrl());
+        return trusted(page) && "/portal.html".equals(page.getPath());
+    }
+
+    private String mediaPermission(String resource) {
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) return Manifest.permission.RECORD_AUDIO;
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) return Manifest.permission.CAMERA;
+        return null;
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != CALL_MEDIA || pendingCallMedia == null) return;
+        PermissionRequest request = pendingCallMedia;
+        pendingCallMedia = null;
+        if (!trustedCallPage(request)) {
+            request.deny();
+            return;
+        }
+        for (String resource : request.getResources()) {
+            String permission = mediaPermission(resource);
+            if (permission == null || checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                request.deny();
+                return;
+            }
+        }
+        request.grant(request.getResources());
+    }
+
     private final class Browser extends WebChromeClient {
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            if (!trustedCallPage(request) || pendingCallMedia != null) {
+                request.deny();
+                return;
+            }
+            ArrayList<String> missing = new ArrayList<>();
+            for (String resource : request.getResources()) {
+                String permission = mediaPermission(resource);
+                if (permission == null) {
+                    request.deny();
+                    return;
+                }
+                if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+            }
+            if (missing.isEmpty()) request.grant(request.getResources());
+            else {
+                pendingCallMedia = request;
+                requestPermissions(missing.toArray(new String[0]), CALL_MEDIA);
+            }
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (pendingCallMedia == request) pendingCallMedia = null;
+        }
+
         // Android shows a grey play picture on every loading video unless this is replaced.
         @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
 
@@ -349,6 +411,8 @@ public class MainActivity extends Activity {
 
     /** Functions the COSKI pages can call as window.CoskiApp. */
     private final class Bridge {
+        @JavascriptInterface public boolean callMediaEnabled() { return true; }
+
         private void run(final Runnable action) {
             main.post(new Runnable() { public void run() {
                 if (web != null && web.getUrl() != null && trusted(Uri.parse(web.getUrl()))) action.run();
