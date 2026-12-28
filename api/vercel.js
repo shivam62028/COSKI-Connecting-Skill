@@ -5,7 +5,9 @@ import { courseHandler } from './_src/courses.js';
 import { socialHandler } from './_src/social.js';
 import { tutorHandler } from './_src/tutors.js';
 
-const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, social: socialHandler, tutors: tutorHandler};
+import { opportunityHandler } from './_src/opportunities.js';
+
+const handlers = {videos: videoHandler,auth: authHandler, profile: profileHandler, courses: courseHandler, social: socialHandler, tutors: tutorHandler, opportunities: opportunityHandler};
 
 export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);

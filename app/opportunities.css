@@ -1,0 +1,27 @@
+.opportunities { margin-bottom: 32px; }
+.op-intro { padding: clamp(20px, 4vw, 34px); border-radius: 20px; background: #14263e; color: #fff; }
+.op-intro h2 { font: 700 clamp(26px, 5vw, 38px)/1.13 'Space Grotesk', sans-serif; margin: 8px 0; }
+.op-intro p { margin: 0; color: #d5e1ed; }
+.op-kicker { color: #ffaf96; font: 700 11px/1.4 'DM Sans', sans-serif; letter-spacing: .09em; }
+.op-controls { margin: 18px 0 24px; }
+.op-controls .op-tabs { max-width: 360px; }
+.op-search { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.op-search label { display: grid; flex: 1 1 160px; gap: 6px; font-size: 14px; font-weight: 700; }
+.op-search :is(input, select) { width: 100%; min-height: 44px; font: inherit; padding: 9px 11px; color: var(--navy); background: white; border: 1px solid var(--line); border-radius: 10px; }
+.op-results h2 { font-size: 20px; margin-bottom: 6px; }
+.op-meta { font-size: 13px; color: var(--slate); margin: 0 0 8px; }
+.op-meta a { text-decoration: underline; }
+.op-source + .op-source { margin-top: 28px; }
+.op-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 12px 0 16px; }
+.op-card { display: flex; flex-direction: column; align-items: start; background: white; border: 1px solid var(--line); border-radius: 15px; padding: 16px; overflow-wrap: anywhere; }
+.op-card h3 { margin: 0 0 5px; font-size: 17px; line-height: 1.35; }
+.op-card p:not(.op-meta) { color: var(--slate); font-size: 14px; margin: 0 0 14px; }
+.op-card a { margin-top: auto; text-align: left; }
+.op-boards { display: flex; flex-wrap: wrap; gap: 8px; }
+#moreOpportunities { margin: 0 8px 10px 0; }
+.op-skill-link { margin: 12px 0; }
+.skill-grid .op-skill { display: grid; gap: 5px; }
+.skill-grid .op-skill > [data-opportunity-skill] { min-height: 44px; padding: 5px 4px; background: transparent; color: var(--navy); font-size: 12px; }
+@media (max-width: 420px) {
+ .page-head + .segments > button { font-size: 12px; padding-inline: 4px; }
+}

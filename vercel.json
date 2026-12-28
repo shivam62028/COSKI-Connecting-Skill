@@ -4,6 +4,10 @@
   "outputDirectory": "app",
   "rewrites": [
     {
+      "source": "/api/opportunities",
+      "destination": "/api/vercel?route=opportunities"
+    },
+    {
       "source": "/api/auth/:action",
       "destination": "/api/vercel?route=auth&action=:action"
     },
