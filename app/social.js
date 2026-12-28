@@ -53,7 +53,7 @@ async function openShare(id){
 let inbox=null,inboxError='';
 const received=item=>item.to==='email:'+state.accountEmail;
 function showInboxCount(){
- const waiting=(inbox?.connections||[]).filter(item=>item.status==='pending'&&received(item)).length;
+ const waiting=(inbox?.connections||[]).filter(item=>item.chat?.unread||(item.status==='pending'&&received(item))).length;
  document.querySelectorAll('[data-inbox-count]').forEach(badge=>{badge.hidden=!waiting;badge.textContent=waiting});
 }
 async function refreshInbox(){
@@ -66,14 +66,15 @@ async function loadNetwork(){
 }
 function networkPage(){
  const head='<div class="page-head"><h1>Inbox</h1></div>';
- if(!storageKey)return head+emptyState('Sign in to see your inbox','Connection requests and videos people send you appear here.','<div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>');
+ if(!storageKey)return head+emptyState('Sign in to see your inbox','Messages, connection requests and shared videos appear here.','<div class="stack"><a class="btn primary" href="./signup.html">Create an account</a><a class="btn" href="./signin.html">Sign in</a></div>');
  if(!inbox)return head+(inboxError?emptyState('Inbox could not load',esc(inboxError),'<button class="btn" id="retryInbox">Try again</button>'):'<div class="loading"><span class="ring"></span></div>');
  const name=item=>received(item)?item.fromName:item.toName;
  const requests=inbox.connections.filter(item=>item.status==='pending'&&received(item)),sent=inbox.connections.filter(item=>item.status==='pending'&&!received(item)),friends=inbox.connections.filter(item=>item.status==='accepted');
  const person=(item,extra)=>`<article>${avatar(name(item))}<span>${esc(name(item))}</span>${extra}</article>`;
  return head+(requests.length?`<h2 class="section">Wants to connect</h2><div class="rows">${requests.map(item=>person(item,`<button class="btn primary small" data-accept="${esc(item.id)}">Accept</button>`)).join('')}</div>`:'')
- +`<h2 class="section">Sent to you</h2>${inbox.shares.length?`<div class="rows">${inbox.shares.map(item=>`<button data-open-shared="${esc(item.video)}"><span class="play-ring small"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.fromName)}, ${timeAgo(item.createdAt)}</small></span>${glyph('chevron-right')}</button>`).join('')}</div>`:'<p class="lead">Videos your connections send you will be here.</p>'}`
- +`<h2 class="section">Connections</h2>${friends.length||sent.length?`<div class="rows">${friends.map(item=>person(item,'')).join('')}${sent.map(item=>person(item,'<small>Request sent</small>')).join('')}</div>`:''}<form id="connectForm" class="form inline"><label for="connectEmail">Connect with someone on COSKI</label><div><input id="connectEmail" type="email" name="email" required autocomplete="off" placeholder="Their account email"><button class="btn">Send request</button></div></form>`;
+ +`<h2 class="section">Messages</h2>${friends.length?`<div class="rows">${friends.sort((a,b)=>(b.chat?.sentAt||'').localeCompare(a.chat?.sentAt||'')).map(item=>chatRow(item,name(item))).join('')}</div>`:'<p class="lead">Once you connect with someone, you can message them here.</p>'}`
+ +`<h2 class="section">Shared videos</h2>${inbox.shares.length?`<div class="rows">${inbox.shares.map(item=>`<button data-open-shared="${esc(item.video)}"><span class="play-ring small"></span><span><strong>${esc(item.title)}</strong><small>${esc(item.fromName)}, ${timeAgo(item.createdAt)}</small></span>${glyph('chevron-right')}</button>`).join('')}</div>`:'<p class="lead">Videos your connections send you will be here.</p>'}
+ ${sent.length?`<h2 class="section">Sent requests</h2><div class="rows">${sent.map(item=>person(item,'<small>Request sent</small>')).join('')}</div>`:''}<form id="connectForm" class="form inline"><label for="connectEmail">Connect with someone on COSKI</label><div><input id="connectEmail" type="email" name="email" required autocomplete="off" placeholder="Their account email"><button class="btn">Send request</button></div></form>`;
 }
 document.addEventListener('submit',async event=>{
  if(event.target.id!=='connectForm')return;
