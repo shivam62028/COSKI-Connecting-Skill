@@ -3,6 +3,7 @@ import {database, readSession, originAllowed, profileStore} from './auth-core.js
 import {blockedMetadata} from './video-policy.js';
 import {publicName} from './profile-data.js';
 import {chatSummary, readChat, sendChat, markChatRead} from './chat.js';
+import {getCalls, changeCall} from './calls.js';
 
 const sql=database;
 const result=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
@@ -20,6 +21,10 @@ export async function socialHandler(request,context){
  try{
  const url=new URL(request.url),identity=await readSession(request);
  if(request.method==='GET'){
+  if (url.searchParams.has('call') || url.searchParams.has('calls')) {
+   if (!identity) return result(401,{error:'Sign in required'});
+   return await getCalls(url.searchParams,identity.id);
+  }
   if (url.searchParams.has('chat')) {
    if (!identity) return result(401,{error:'Sign in required'});
    return await readChat(url.searchParams.get('chat'),identity.id,url.searchParams.get('before'));
@@ -41,6 +46,7 @@ export async function socialHandler(request,context){
  if(request.method!=='POST')return result(405,{error:'Method not allowed'});
  if(!originAllowed(request)||!identity)return result(401,{error:'Sign in required'});
  const input=await request.json();
+ if(typeof input.action==='string' && input.action.startsWith('call-'))return await changeCall(input,identity.id);
  if(input.action==='send-chat')return await sendChat(input,identity.id);
  if(input.action==='read-chat')return await markChatRead(input,identity.id);
  if(input.action==='connect'){
