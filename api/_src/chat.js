@@ -33,8 +33,12 @@ export async function readChat(connection, identity, before, sql = database()) {
  const prefix = 'chat:' + connection + ':';
  if (before && !messageId(before, prefix)) return result(400, {error: 'Invalid message cursor'});
  const rows = await sql(
-  `SELECT c.id, COALESCE(history.messages, '[]'::jsonb) AS messages
+  `SELECT c.id, COALESCE(history.messages, '[]'::jsonb) AS messages,
+    receipt.doc AS receipt,
+    CASE WHEN c.doc->>'from'=$2 THEN c.doc->>'typingToUntil' ELSE c.doc->>'typingFromUntil' END AS typing_until
    FROM coski_documents c
+   LEFT JOIN coski_documents receipt ON receipt.kind='chat' AND receipt.id=
+    CASE WHEN c.doc->>'from'=$2 THEN c.doc->>'chatReadTo' ELSE c.doc->>'chatReadFrom' END
    CROSS JOIN LATERAL (
     SELECT jsonb_agg(m.doc ORDER BY m.doc->>'sentAt' DESC, m.id DESC) AS messages
     FROM (
@@ -45,15 +49,17 @@ export async function readChat(connection, identity, before, sql = database()) {
       ORDER BY doc->>'sentAt' DESC,id DESC LIMIT 41
     ) m
    ) history
-   WHERE ${accepted.replace('kind=', 'c.kind=').replace('id=$1', 'c.id=$1')}`,
+   WHERE ${accepted.replace('kind=', 'c.kind=').replace('id=$1', 'c.id=$1').replaceAll('doc->','c.doc->')}`,
   [connection, identity, prefix, before || null]
  );
  if (!rows.length) return result(403, {error: 'You can only message accepted connections'});
- const {messages} = rows[0];
+ const {messages,receipt,typing_until} = rows[0];
  const slice = messages.slice(0, pageSize);
  return result(200, {
   messages: slice.reverse().map(message => publicMessage(message, identity)),
   hasOlder: messages.length > pageSize,
+  peerRead: receipt && receipt.from===identity ? {id:receipt.id,sentAt:receipt.sentAt} : null,
+  typing: Number(typing_until)>Date.now(),
  });
 }
 
@@ -102,12 +108,30 @@ export async function markChatRead(input, identity, sql = database()) {
  const {connection, message} = input;
  if (typeof connection !== 'string' || !connectionPattern.test(connection)
      || !messageId(message, 'chat:' + connection + ':')) return result(400, {error: 'Invalid conversation or message'});
- const rows = await sql(
+ const side="CASE WHEN c.doc->>'from'=$2 THEN 'chatReadFrom' ELSE 'chatReadTo' END";
+ const rows=await sql(
+  `UPDATE coski_documents c SET doc=c.doc || jsonb_build_object(${side},$3::text)
+   FROM coski_documents m
+   WHERE ${accepted.replace('kind=', 'c.kind=').replace('id=$1', 'c.id=$1').replaceAll('doc->','c.doc->')}
+    AND m.kind='chat' AND m.id=$3 AND m.doc->>'from'<>$2
+    AND m.doc->>'from' IN (c.doc->>'from',c.doc->>'to')
+    AND NOT EXISTS (
+      SELECT 1 FROM coski_documents previous WHERE previous.kind='chat'
+       AND previous.id=c.doc->>(${side})
+       AND (previous.doc->>'sentAt',previous.id)>(m.doc->>'sentAt',m.id)
+    )
+   RETURNING c.id`,[connection,identity,message]);
+ return result(200,{read:Boolean(rows.length)});
+}
+
+export async function updateTyping(input,identity,sql=database()) {
+ const {connection,typing}=input;
+ if(typeof connection!=='string'||!connectionPattern.test(connection)||typeof typing!=='boolean')
+  return result(400,{error:'Invalid typing status'});
+ const until=typing?Date.now()+7000:0;
+ const rows=await sql(
   `UPDATE coski_documents SET doc=doc || jsonb_build_object(
-    CASE WHEN doc->>'from'=$2 THEN 'chatReadFrom' ELSE 'chatReadTo' END,$3::text
-   ) WHERE ${accepted}
-     AND CASE WHEN doc->>'from'=$2 THEN doc->>'chatReceivedFrom' ELSE doc->>'chatReceivedTo' END=$3
-   RETURNING id`, [connection, identity, message]
- );
- return result(200, {read: Boolean(rows.length)});
+    CASE WHEN doc->>'from'=$2 THEN 'typingFromUntil' ELSE 'typingToUntil' END,$3::bigint
+   ) WHERE ${accepted} RETURNING id`,[connection,identity,until]);
+ return rows.length?result(200,{ok:true}):result(403,{error:'Accepted connection required'});
 }
