@@ -1,14 +1,14 @@
-import {randomUUID, createHash} from 'node:crypto';
+import {randomUUID} from 'node:crypto';
 import {database, readSession, originAllowed, profileStore} from './auth-core.js';
 import {blockedMetadata} from './video-policy.js';
 import {publicName} from './profile-data.js';
 import {chatSummary, readChat, sendChat, markChatRead} from './chat.js';
 import {getCalls, changeCall} from './calls.js';
+import {requestConnection} from './connections.js';
 
 const sql=database;
 const result=(status,jsonBody)=>({status,jsonBody,headers:{'Cache-Control':'no-store'}});
 const validVideo=id=>typeof id==='string'&&/^video:[a-f0-9-]{36}$/.test(id);
-const key=(a,b)=>'connection:'+createHash('sha256').update([a,b].sort().join('|')).digest('hex');
 async function available(id){
  if(!validVideo(id))return false;
  if(!id.startsWith('video:'))return true;
@@ -49,19 +49,7 @@ export async function socialHandler(request,context){
  if(typeof input.action==='string' && input.action.startsWith('call-'))return await changeCall(input,identity.id);
  if(input.action==='send-chat')return await sendChat(input,identity.id);
  if(input.action==='read-chat')return await markChatRead(input,identity.id);
- if(input.action==='connect'){
-  const email=String(input.email||'').trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||email===identity.email)return result(400,{error:'Enter another member’s email'});
-  const to='email:'+email,link=key(identity.id,to);
-  const rows=await sql()("SELECT 1 FROM coski_documents WHERE kind='profiles' AND id=$1",[to]);
-  if(!rows.length)return result(404,{error:'No COSKI member has that email yet'});
-  const existing=await sql()("SELECT doc FROM coski_documents WHERE kind='social' AND id=$1",[link]);
-  if(existing.length)return result(409,{error:'Connection already requested'});
-  const profile=(await profileStore().item(identity.id).read()).resource;
-  const recipient=(await profileStore().item(to).read()).resource;
-  await put({id:link,type:'connection',from:identity.id,to,fromName:profile.name,toName:recipient.name,status:'pending',createdAt:Date.now()});
-  return result(200,{ok:true});
- }
+ if(input.action==='connect')return await requestConnection(input,identity);
  if(input.action==='accept'){
   if(typeof input.id!=='string'||!/^connection:[a-f0-9]{64}$/.test(input.id))return result(400,{error:'Invalid connection'});
   const rows=await sql()("UPDATE coski_documents SET doc=jsonb_set(doc,'{status}','\"accepted\"'::jsonb) WHERE kind='social' AND id=$1 AND doc->>'to'=$2 AND doc->>'status'='pending' RETURNING id",[input.id,identity.id]);
