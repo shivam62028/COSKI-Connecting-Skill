@@ -90,7 +90,7 @@ async function loadTutors(){
 function tutorsPage(){
  const cards=tutorDirectory.map(tutor=>{
   const topic=skill(tutor.skill)||skill('other');
-  return `<article class="person"><div class="person-top">${avatar(tutor.name)}<div><h2>${esc(tutor.name)}</h2><p>${esc(topic.name)}</p></div>${tutor.price?`<strong>${rupees(tutor.price)}<small>per session</small></strong>`:''}</div><h3>${esc(tutor.headline)}</h3><p>${esc(tutor.about||tutor.bio)}</p></article>`;
+  return `<article class="person"><div class="person-top">${avatar(tutor.name)}<div><h2>${esc(tutor.name)}</h2><p>${esc(topic.name)}</p></div>${tutor.price?`<strong>${rupees(tutor.price)}<small>per session</small></strong>`:''}</div><h3>${esc(tutor.headline)}</h3><p>${esc(tutor.about||tutor.bio)}</p><button type="button" class="btn small" data-member-tutor="${esc(tutor.key)}">View profile</button></article>`;
  }).join('');
  const invite=teaches()?'<button class="btn primary" data-page="studio">Write your tutor profile</button>':'';
  return `<div class="page-head"><h1>Learn</h1></div>${learnTabs()}${developmentStatus('1:1 bookings and payments')}${tutorsError?emptyState(tutorsError,'Check your connection and try again.','<button class="btn" data-retry-tutors>Try again</button>'):cards?`<div class="people">${cards}</div>`:tutorsLoading?'<p class="lead">Loading tutors…</p>':emptyState('No tutors yet','Tutors appear here once they write a profile.',invite)}`;
