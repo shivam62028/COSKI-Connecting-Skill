@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {database, readSession, originAllowed, profileStore} from './auth-core.js';
 import {blockedMetadata} from './video-policy.js';
 import {publicName} from './profile-data.js';
-import {chatSummary, readChat, sendChat, markChatRead} from './chat.js';
+import {chatSummary, readChat, sendChat, markChatRead, updateTyping} from './chat.js';
 import {getCalls, changeCall} from './calls.js';
 import {requestConnection} from './connections.js';
 
@@ -48,6 +48,7 @@ export async function socialHandler(request,context){
  const input=await request.json();
  if(typeof input.action==='string' && input.action.startsWith('call-'))return await changeCall(input,identity.id);
  if(input.action==='send-chat')return await sendChat(input,identity.id);
+ if(input.action==='typing-chat')return await updateTyping(input,identity.id);
  if(input.action==='read-chat')return await markChatRead(input,identity.id);
  if(input.action==='connect')return await requestConnection(input,identity);
  if(input.action==='accept'){

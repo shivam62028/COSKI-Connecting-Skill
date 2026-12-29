@@ -58,6 +58,7 @@ function save(){
 const sheetHeader=title=>`<div class="modal-header"><h2 id="sheetTitle">${title}</h2><button class="icon-btn close" data-action="close-modal" aria-label="Close">${glyph('x')}</button></div>`;
 let sheetOpener;
 function openModal(html){
+ if(typeof clearChatTyping==='function')clearChatTyping();
  if(!modalRoot.firstChild)sheetOpener=document.activeElement;
  modalRoot.innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">${html}</div></div>`;
  document.body.classList.add('sheet-open');
@@ -66,6 +67,7 @@ function openModal(html){
 function closeModal(force=false){
  if(!modalRoot.firstChild)return;
  if(!force&&modalRoot.querySelector('[data-draft]')&&!confirm('Discard this video?'))return;
+ if(typeof clearChatTyping==='function')clearChatTyping();
  modalRoot.innerHTML='';document.body.classList.remove('sheet-open');
  if(sheetOpener?.isConnected)sheetOpener.focus({preventScroll:true});
  resumeReel();syncChrome();
