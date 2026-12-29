@@ -1,7 +1,7 @@
 const topicChips=ids=>`<div class="chips scroll" role="group" aria-label="Filter videos">${ids.map(id=>`<button class="chip" data-filter="${id}" aria-pressed="${filter===id}">${esc(skill(id)?.name||id)}</button>`).join('')}</div>`;
 function videoCard(video,lead=false){
  const topic=skill(video.skill)||skill('other');
- return `<article class="video-card ${lead?'lead-card':''}"><button type="button" data-short="${esc(video.id)}" aria-label="Watch ${esc(video.title)} by ${esc(video.creator)}"><span class="cover" style="${tint(topic)}" data-cover="${esc(video.id)}">${glyph(topic.glyph,lead?72:48)}<span class="play-ring"></span><span class="length">${clock(video.duration)}</span></span><strong>${esc(video.title)}</strong><small>${esc(video.creator)}</small></button></article>`;
+ return `<article class="video-card ${lead?'lead-card':''}"><button type="button" data-short="${esc(video.id)}" aria-label="Watch ${esc(video.title)} by ${esc(video.creator)}"><span class="cover" style="${tint(topic)}" data-cover="${esc(video.id)}">${glyph(topic.glyph,lead?72:48)}<span class="play-ring"></span><span class="length">${clock(video.duration)}</span></span><strong>${esc(video.title)}</strong><small>${esc(video.creator)}</small></button><button type="button" class="text-link" data-member-video="${esc(video.id)}" aria-label="View ${esc(video.creator)}’s profile">View creator</button></article>`;
 }
 function homePage(){
  ensureFeed();

@@ -1,3 +1,4 @@
+import { memberOverview } from './member-overview.js';
 import { tutorInsights } from './tutor-insights.js';
 import { cleanProfile, profileProblem, publicProfile } from './profile-data.js';
 import { originAllowed, profileStore, readSession } from './auth-core.js';
@@ -9,6 +10,10 @@ export async function handler(request,context) {
   let identity;
   try { identity=await readSession(request); }
   catch(error) {context.error('Session lookup failed',error);return {status:503,jsonBody:{error:'Profile storage is temporarily unavailable'}};}
+  if(request.method==='GET' && new URL(request.url).searchParams.get('view')==='member') {
+   try {return await memberOverview(request,identity)}
+   catch(error){context.error('Member overview failed',error);return {status:503,jsonBody:{error:'Profile is temporarily unavailable'}}}
+  }
   if(!identity) return {status:401,jsonBody:{error:'Sign in required'}};
   if(request.method==='PUT'&&!originAllowed(request)) return {status:403,jsonBody:{error:'Invalid request origin'}};
   try {

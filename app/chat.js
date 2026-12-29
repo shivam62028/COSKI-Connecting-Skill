@@ -82,7 +82,7 @@ async function loadChat(chat, older = false) {
 
 function openChat(connection) {
  const name = received(connection) ? connection.fromName : connection.toName;
- openModal(sheetHeader(esc(name)) + callButtons(connection) + `<div class="chat-thread">
+ openModal(sheetHeader(esc(name)) + callButtons(connection) + `<button class="text-link" type="button" data-member-connection="${esc(connection.id)}">View profile</button><div class="chat-thread">
   <div id="chatHistory" class="chat-history" role="log" aria-label="Conversation history">
    <button id="olderChat" class="text-link" type="button" hidden>Load earlier messages</button>
    <div id="chatMessages" class="chat-messages"><p class="chat-empty">Loading messages…</p></div>
