@@ -123,7 +123,7 @@ function openChat(connection) {
   const typing=Boolean(input.value.trim());
   if(!typing)sendTyping(chat,false);
   else {
-   if(Date.now()-(chat.lastTyping||0)>2500)sendTyping(chat,true);
+   if(!chat.typingSent || Date.now()-(chat.lastTyping||0)>2500)sendTyping(chat,true);
    chat.typingStopTimer=setTimeout(()=>sendTyping(chat,false),5000);
   }
  });
